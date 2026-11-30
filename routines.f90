@@ -122,15 +122,23 @@
       nny = size(y,2)
       npy = size(yp,2)
 
-      m = 1
+      m = 2
       do mp=1,npx
-            do while (y(m,1) < y(mp,1))
-                  m = m+1
+            do while (x(m,1) < xp(mp,1))
+                  if (n<nnx) then
+                        m = m+1
+                  else
+                        exit
+                  end if
             end do
-            n=1
+            n=2
             do np=1,npy
-                  do while (y(m,n) < y(mp,np))
-                        n = n+1
+                  do while (y(m,n) < yp(mp,np))
+                        if (n<nny) then
+                              n = n+1
+                        else
+                              exit
+                        end if
                   end do
 
                   d1 = hypot(x(m,n)-xp(mp,np),y(m,n)-yp(mp,np))
@@ -156,16 +164,12 @@
                   prop2(mp,np) = (s1*prop(m,n) + s2*prop(m-1,n) + s3*prop(m,n-1) &
                         + s4*prop(m-1,n-1)) / s_total
                   end if
-
-                  if (n == nny) then
-                        exit
-                  end if
             end do            
       end do
 
-      ! set the left and bottom edges
-      call interp(y(1,:), prop(1,:), yp(1,:), prop2(1,:))
-      call interp(y(:,1), prop(:,1), yp(:,1), prop2(:,1))
+      ! ! set the left and bottom edges
+      ! call interp(y(1,:), prop(1,:), yp(1,:), prop2(1,:))
+      ! call interp(y(:,1), prop(:,1), yp(:,1), prop2(:,1))
 
       ! write(6,*) prop2
 
