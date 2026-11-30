@@ -104,6 +104,75 @@
 
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 
+      subroutine interp2D(x,y,xp,yp,prop,prop2)
+
+!     Piecewise linear 2D interpolation of a curve to new values, input data
+!     must be monotonically increasing, can be non-uniformly spaced
+     
+!     Explicitly declare the required variables, the sizes are assumed 
+      implicit none
+      real, intent(in) :: x(:,:), y(:,:), xp(:,:), yp(:,:), prop(:,:)
+      real, intent(out) :: prop2(:,:)
+      integer :: m, n, mp, np, nnx, npx, nny, npy, mprev, nprev
+      real :: s1, s2, s3, s4, s_total, d1, d2, d3, d4
+
+!     Length of the input vectors
+      nnx = size(x,1)
+      npx = size(xp,1)
+      nny = size(y,2)
+      npy = size(yp,2)
+
+      m = 1
+      do mp=1,npx
+            do while (y(m,1) < y(mp,1))
+                  m = m+1
+            end do
+            n=1
+            do np=1,npy
+                  do while (y(m,n) < y(mp,np))
+                        n = n+1
+                  end do
+
+                  d1 = hypot(x(m,n)-xp(mp,np),y(m,n)-yp(mp,np))
+                  d2 = hypot(x(m-1,n)-xp(mp,np),y(m-1,n)-yp(mp,np))
+                  d3 = hypot(x(m,n-1)-xp(mp,np),y(m,n-1)-yp(mp,np))
+                  d4 = hypot(x(m-1,n-1)-xp(mp,np),y(m-1,n-1)-yp(mp,np))
+                  if (d1 < 1.0e-12) then
+                  prop2(mp,np) = prop(m,n)
+                  else if (d2 < 1.0e-12) then
+                  prop2(mp,np) = prop(m-1,n)
+                  else if (d3 < 1.0e-12) then
+                  prop2(mp,np) = prop(m,n-1)
+                  else if (d4 < 1.0e-12) then
+                  prop2(mp,np) = prop(m-1,n-1)
+                  else
+                  ! create scaling factors from old to new grid
+                  s1 = 1/d1
+                  s2 = 1/d2
+                  s3 = 1/d3
+                  s4 = 1/d4
+                  s_total = s1+s2+s3+s4
+                  ! set prop using this scaling factor
+                  prop2(mp,np) = (s1*prop(m,n) + s2*prop(m-1,n) + s3*prop(m,n-1) &
+                        + s4*prop(m-1,n-1)) / s_total
+                  end if
+
+                  if (n == nny) then
+                        exit
+                  end if
+            end do            
+      end do
+
+      ! set the left and bottom edges
+      call interp(y(1,:), prop(1,:), yp(1,:), prop2(1,:))
+      call interp(y(:,1), prop(:,1), yp(:,1), prop2(:,1))
+
+      ! write(6,*) prop2
+
+      end subroutine interp2D
+
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
       end module routines
 
 

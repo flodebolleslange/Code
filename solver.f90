@@ -16,16 +16,19 @@
       implicit none
 
 !     Explicitly declare the required variables
-      type(t_appvars) :: av
-      type(t_bconds) :: bcs
+      type(t_appvars) :: av, av2
+      type(t_bconds) :: bcs, bcs2
       type(t_match) :: p
       type(t_geometry) :: geom
-      type(t_grid) :: g
+      type(t_grid) :: g, g2
       real :: d_max = 1, d_avg = 1
       integer :: nstep, nconv = 10, ncheck = 10, nrkuts, nrkut
 
 !     Read in the data on the run settings
       call read_settings(av,bcs)
+
+!     Read in the case geometry
+      call read_geom(av,geom)
 
 !     Determine whether to generate the mesh within this Fortran program or read
 !     it directly from a binary file written in Python
@@ -34,9 +37,6 @@
 !         Now the size of the grid is known, the space in memory can be 
 !         allocated within the grid type
           call allocate_arrays(av,g,bcs)
-
-!         Read in the case geometry
-          call read_geom(av,geom)
 
 !         Set up the mesh coordinates, interpolated between the geometry curves
           call generate_mesh(geom,g)
@@ -88,18 +88,20 @@
 !     program, you should aim to program anything inside this loop to operate as
 !     efficiently as you can.
 
-      !     set corrections to 0
+!     set corrections to 0
       g%cor_ro = 0
       g%cor_roe = 0
       g%cor_rovx = 0
       g%cor_rovy = 0
       nrkuts = 4
+      av%nstepmesh = 1
       do nstep = 1, av%nsteps
             av%nstep = nstep
             g%ro_start = g%ro
             g%roe_start = g%roe
             g%rovx_start = g%rovx
             g%rovy_start = g%rovy
+            av%nstepmesh = av%nstepmesh + 1
             do nrkut = 1,nrkuts
                   av%dt = av%dt_total / (1 + nrkuts - nrkut)
                   call set_secondary(av,g)
@@ -118,17 +120,30 @@
                   call check_stop(av,g)
             end if
 
-      !         Stop marching if converged to the desired tolerance "conlim"
+      !         Check if the mesh needs to be refined and, if not, stop marching
             if(d_max < av%d_max .and. d_avg < av%d_avg) then
-                  write(6,*) 'Calculation converged in', nstep,'iterations'
-                  exit
+                  if(av%nmesh < av%nmeshmax) then 
+                        av%nmesh = av%nmesh + 1
+                        call regen_mesh(av, av2, bcs, bcs2, geom, g, g2)
+                        av = av2
+                        g = g2
+                        bcs = bcs2
+                        ! apply the ro boundary condition from scratch
+                        av%nstepmesh = 1
+                        ! finer mesh should get lower dmax
+                        av%d_max = av%d_max/av%mesh_ref
+                        av%d_avg = av%d_avg/av%mesh_ref
+                  else
+                        write(6,*) 'Calculation converged in', nstep,'iterations'
+                        exit
+                  end if
             end if
 
       end do
 
 !     Calculation finished, call "write_output" to write the final, not 
 !     necessarily converged flowfield
-      write(6,*) 'Calculation completed after', av%nstep,'iterations'
+      write(6,*) 'Calculation completed after', av%nstep, 'iterations'
       call write_output(av,g,3)
 !
 !     Close open convergence history file

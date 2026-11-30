@@ -16,7 +16,7 @@
 
 !         Timestepping, smoothing and other run options
           real ::  cfl, sfac, dt, dt_total, d_max, d_avg, facsec, fcor
-          integer :: nsteps, nstep
+          integer :: nsteps, nstep, nstepmesh, mesh_ref, nmesh, nmeshmax
 
 !         Reference values of the primary flow variables
           real :: ro_ref, roe_ref, rov_ref

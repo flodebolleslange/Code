@@ -23,7 +23,7 @@
 !     It is also worth checking if "ro" is greater than "rostag" and limiting 
 !     the values to be slightly less than "rostag". This can prevent the solver 
 !     crashing during severe transients.
-      if(av%nstep == 1) then
+      if(av%nstepmesh == 1) then
           bcs%ro = g%ro(1,:)
       else
           bcs%ro = bcs%rfin * g%ro(1,:) + (1 - bcs%rfin) * bcs%ro

@@ -60,7 +60,6 @@
       call smooth_array(av,g%rovx, g%cor_rovx)
       call smooth_array(av,g%rovy, g%cor_rovy)
       
-
       end subroutine euler_iteration
 
 
