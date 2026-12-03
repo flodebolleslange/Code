@@ -8,25 +8,22 @@
       use types
       implicit none
       type(t_appvars), intent(inout) :: av
-      type(t_grid), intent(in) :: g
+      type(t_grid), intent(inout) :: g
       type(t_bconds), intent(in) :: bcs
-      real :: astag, v_max
 
 !     Calculate the stagnation speed of sound from the inlet stagnation
 !     temperature and gas constants
-      astag = (av%gam*av%rgas*bcs%tstag)**0.5
 
 !     Assume that the maximum flow speed is also equal to "astag". This will 
 !     be pessimistic for subsonic flows but may be optimistic for supersonic 
 !     flows. In the latter case the length of the time step as determined by 
 !     may need to be reduced by improving this routine or varying the CFL number
-      v_max = astag
 
 !     Calculate the timestep using the CFL number and store it in "av%dt"
-      av%dt_total = av%cfl*g%l_min/(v_max+astag)
+      g%dt_total = av%cfl*g%l_min/(2*(av%gam*av%rgas*g%t_stag_cell)**0.5)
 
 !     Print the calculated timestep and some intermediate values
-      write(6,*) "timestep", av%dt
+      write(6,*) "timestep"
 
       end subroutine set_timestep
 

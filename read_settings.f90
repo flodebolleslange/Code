@@ -23,16 +23,18 @@
       read(input_unit, *) title
 
       read(input_unit, *) av%gam, av%rgas
-      read(input_unit, *) av%cfl, av%sfac, av%d_max
-      read(input_unit, *) av%nsteps
+      read(input_unit, *) av%cfl, av%sfac, av%fcor, av%d_max
+      read(input_unit, *) av%nsteps, av%nstepsmesh, av%nstepsmeshmin
       read(input_unit, *) av%ni, av%nj
+      read(input_unit, *) av%nmeshmax, av%mesh_ref
 
 !     You should read in the following variables sequentially and store them in
 !     the dervived "av" datatype with the % syntax:
 !         gam, rgas
-!         cfl, sfac, d_max
-!         nsteps
+!         cfl, sfac, fcor, d_max
+!         nsteps, nstepsmesh
 !         ni, nj
+!         nmeshmax, mesh_ref
 
 !     Calculate other gas constants used throughout the calculation
       av%cp = av%rgas * av%gam / (av%gam - 1.0)
@@ -44,13 +46,14 @@
 !     proportional to cfl
       av%sfac = av%sfac * av%cfl
       av%d_max = av%d_max * av%cfl
-      av%fcor = 0.99
-      av%nmeshmax = 6
       av%nmesh = 1
-      av%mesh_ref = 2
 
 !     Average convergence limit on residuals is set to half of the maximum
       av%d_avg = 0.5 * av%d_max
+      av%d_avg_final = av%d_avg
+      av%d_max_final = av%d_max
+      av%d_max = av%d_max_final * av%mesh_ref ** (av%nmeshmax-av%nmesh)
+      av%d_avg = av%d_avg_final * av%mesh_ref ** (av%nmeshmax-av%nmesh)
 
 !     Read the inlet boundary condition data and store into the "bcs" datatype
 !         pstag, tstag, alpha, rfin

@@ -31,6 +31,7 @@
 !     Cell areas and projected side lengths at the centre of each respectively
       allocate(g%area(ni-1,nj-1),g%lx_i(ni,nj-1),g%ly_i(ni,nj-1), &
           g%lx_j(ni-1,nj),g%ly_j(ni-1,nj))
+      allocate(g%l_min(ni-1,nj-1),g%dt_total(ni-1,nj-1),g%dt(ni-1,nj-1))
 
 !     Primary flow variables in the mesh
       allocate(g%ro(ni,nj),g%rovx(ni,nj),g%rovy(ni,nj),g%roe(ni,nj))
@@ -38,7 +39,7 @@
 
 !     Cell centred primary increments
       allocate(g%dro(ni-1,nj-1),g%drovx(ni-1,nj-1), &
-          g%drovy(ni-1,nj-1),g%droe(ni-1,nj-1))
+          g%drovy(ni-1,nj-1),g%droe(ni-1,nj-1),g%t_stag_cell(ni-1,nj-1))
 
 !     Secondary variables stored at the nodes for convenience
       allocate(g%p(ni,nj),g%hstag(ni,nj),g%vx(ni,nj),g%vy(ni,nj))

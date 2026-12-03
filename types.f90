@@ -15,8 +15,8 @@
           real :: rgas, gam, cp, cv, fgam
 
 !         Timestepping, smoothing and other run options
-          real ::  cfl, sfac, dt, dt_total, d_max, d_avg, facsec, fcor
-          integer :: nsteps, nstep, nstepmesh, mesh_ref, nmesh, nmeshmax
+          real ::  cfl, sfac, dt, dt_total, d_max, d_avg, d_max_final, d_avg_final, facsec, fcor
+          integer :: nsteps, nstep, nstepmesh, nstepsmesh, nstepsmeshmin, mesh_ref, nmesh, nmeshmax
 
 !         Reference values of the primary flow variables
           real :: ro_ref, roe_ref, rov_ref
@@ -77,8 +77,8 @@
 
 !         Mesh coordinate data in 2D matrices
           real, dimension(:,:), allocatable :: x, y, area, lx_i, ly_i, &
-              lx_j, ly_j
-          real  ::  l_min
+              lx_j, ly_j, l_min, dt, dt_total
+          real  ::  l_min_global
 
 !         Primary variables at nodes
           real, dimension(:,:), allocatable :: ro, roe, rovx, rovy, &
@@ -86,7 +86,7 @@
           cor_ro, cor_roe, cor_rovx, cor_rovy
 
 !         Variables to hold cell increments
-          real, dimension(:,:), allocatable :: dro, droe, drovx, drovy
+          real, dimension(:,:), allocatable :: dro, droe, drovx, drovy, t_stag_cell
 
 !         Secondary variables at nodes
           real, dimension(:,:), allocatable :: p, hstag, vx, vy 

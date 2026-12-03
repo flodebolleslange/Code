@@ -21,7 +21,7 @@
       type(t_match) :: p
       type(t_geometry) :: geom
       type(t_grid) :: g, g2
-      real :: d_max = 1, d_avg = 1
+      real :: d_max = 1, d_avg = 1, cfl_scale
       integer :: nstep, nconv = 10, ncheck = 10, nrkuts, nrkut
 
 !     Read in the data on the run settings
@@ -66,6 +66,7 @@
 !            approximation to the converged flowfield and so the time to
 !            solution will be reduced. You will need to complete this option.
       call flow_guess(av,g,bcs,2)
+      call set_secondary(av,g)
 
 !     Optional output call to inspect the initial guess of the flowfield
       call write_output(av,g,3)
@@ -103,7 +104,7 @@
             g%rovy_start = g%rovy
             av%nstepmesh = av%nstepmesh + 1
             do nrkut = 1,nrkuts
-                  av%dt = av%dt_total / (1 + nrkuts - nrkut)
+                  g%dt = g%dt_total / (1 + nrkuts - nrkut)
                   call set_secondary(av,g)
                   call apply_bconds(av,g,bcs)
                   call euler_iteration(av,g)
@@ -121,7 +122,8 @@
             end if
 
       !         Check if the mesh needs to be refined and, if not, stop marching
-            if(d_max < av%d_max .and. d_avg < av%d_avg) then
+            if(((d_max<av%d_max.and.d_avg<av%d_avg).or.(av%nstepmesh>av%nstepsmesh))&
+            .and.(av%nstepsmeshmin<av%nstepmesh)) then
                   if(av%nmesh < av%nmeshmax) then 
                         av%nmesh = av%nmesh + 1
                         call regen_mesh(av, av2, bcs, bcs2, geom, g, g2)
@@ -131,8 +133,11 @@
                         ! apply the ro boundary condition from scratch
                         av%nstepmesh = 1
                         ! finer mesh should get lower dmax
-                        av%d_max = av%d_max/av%mesh_ref
-                        av%d_avg = av%d_avg/av%mesh_ref
+                        av%d_max = av%d_max_final * av%mesh_ref ** (av%nmeshmax-av%nmesh)
+                        av%d_avg = av%d_avg_final * av%mesh_ref ** (av%nmeshmax-av%nmesh)
+                        cfl_scale = av%mesh_ref*2
+                        av%sfac = av%sfac/(cfl_scale)
+                        av%cfl = av%cfl/(cfl_scale)
                   else
                         write(6,*) 'Calculation converged in', nstep,'iterations'
                         exit

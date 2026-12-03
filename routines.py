@@ -588,13 +588,14 @@ def read_settings(filename):
     av['cv'] = av['cp'] / av['gam']
 
     # Read the CFL, smoothing factor and convergence limit
-    av['cfl'],av['sfac'],av['d_max'] = [float(x) for x in f.readline().split()]
+    av['cfl'],av['sfac'],av['fcor'],av['d_max'] = [float(x) for x in f.readline().split()]
 
     # Read the number of steps
-    av['nsteps'] = [int(x) for x in f.readline().split()]
+    av['nsteps'], av['nstepsmesh'], av['nstepsmeshmin'] = [int(x) for x in f.readline().split()]
 
     # Read the grid size
     av['ni'],av['nj'] = [int(x) for x in f.readline().split()]
+    av['nmeshmax'],av['meshref'] = [int(x) for x in f.readline().split()]
 
     # Read the inlet boundary condition
     av['pstag'],av['tstag'],av['alpha'],av['rfin'] = \

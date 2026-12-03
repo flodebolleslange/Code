@@ -17,7 +17,7 @@
 
 !     Exact checking of floating point numbers never goes well, define a
 !     small tolerance to use for a comparative operation instead
-      tol = 1e-4 * g%l_min
+      tol = 1e-4 * g%l_min_global
 
 !     Check that all of the cell areas are positive, either with the intrinsic
 !     "minval" function or with nested do loops. Print the output to the screen
@@ -26,6 +26,7 @@
       area_min = minval(g%area)
       if (area_min < 0) then
             write(6,*) "area negative"
+            ! write(6,*) g%area
             call exit
       end if
 

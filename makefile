@@ -19,7 +19,7 @@ FC = gfortran
 FFLAGS = -fcheck=all -g
 
 # Select the optimising option by deleting # in the following line
-#FFLAGS = -O2
+# FFLAGS = -O3
 
 # Compile the executable and name it "solver.x" using "-o"
 solver : $(OBS)

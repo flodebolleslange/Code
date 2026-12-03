@@ -50,7 +50,43 @@
 
       end subroutine generate_mesh
 
-      ! -----------------------------------------------------------------------------
+! -----------------------------------------------------------------------------
+      subroutine weighted_mesh(wi, wj, geom, g)
+
+      use types
+      use routines
+      implicit none
+      real, intent(in) :: wi(:), wj(:)
+      type(t_geometry), intent(in) :: geom
+      type(t_grid), intent(inout) :: g
+      real :: si_a(geom%ni_a), si_b(geom%ni_b)
+      integer :: ni, nj, n
+
+      ni = g%ni; nj = g%nj;
+
+      ! get boundaries
+      call dist(geom%x_a,geom%y_a,1,si_a)
+      call dist(geom%x_b,geom%y_b,1,si_b)
+
+      ! map boundaries onto new grid
+      call interp(si_a,geom%x_a,wi,g%x(:,1))
+      call interp(si_a,geom%y_a,wi,g%y(:,1))
+      call interp(si_b,geom%x_b,wi,g%x(:,nj))
+      call interp(si_b,geom%y_b,wi,g%y(:,nj))
+
+      do n=1,ni
+            g%x(n,:) = g%x(n,1) + wj*(g%x(n,1)-g%x(n,nj))
+            g%y(n,:) = g%y(n,1) + wj*(g%y(n,1)-g%y(n,nj))
+            ! call linspace(g%x(n,1),g%x(n,nj),g%x(n,1:nj))
+            ! call linspace(g%y(n,1),g%y(n,nj),g%y(n,1:nj))
+      end do
+
+      g%wall = .false.
+      g%wall(:,[1,g%nj]) = .true.
+
+      end subroutine weighted_mesh
+
+      ! -----------------------------------------------------------------------
   
       subroutine regen_mesh(av1, av2, bcs, bcs2, geom, g1, g2)
       ! takes the current mesh and downsizes the cells
@@ -65,20 +101,31 @@
       type(t_geometry), intent(in) :: geom
       type(t_grid), intent(in) :: g1
       type(t_grid), intent(out) :: g2
-      integer mesh_ref
+      real, dimension(g1%ni) :: wi
+      real, dimension(g1%nj) :: wj
+      real, dimension(g1%ni*av1%mesh_ref) :: si
+      real, dimension(g1%nj*av1%mesh_ref) :: sj
+      real :: si_a(geom%ni_a), si_b(geom%ni_b)
+      integer mesh_ref, n, n2, m, ni, nj, ni2, nj2
+      real wi_sum, wj_sum, wi_cum, wj_cum, target_weight, frac, weight
 
       mesh_ref = av1%mesh_ref
       av2 = av1
+      weight = 3
 
 !     set grid size in av2
       av2%ni = av1%ni * mesh_ref
       av2%nj = av1%nj * mesh_ref
+      ni = av1%ni
+      nj = av1%nj
+      ni2 = av2%ni
+      nj2 = av2%nj
 
 !         Now the size of the grid is known, the space in memory can be allocated
 !         within the grid type. This also ensures the new ni, nj are stored in g2
       call allocate_arrays(av2,g2,bcs2)
 
-!           bcs2 has been created fresh to enable input condition size to change
+!           bcs2 has been created fresh to enable input condition size to change.
 !           other bconds have not so need to be loaded in
       bcs2%pstag = bcs%pstag
       bcs2%tstag = bcs%tstag
@@ -88,7 +135,92 @@
       bcs2%p_out = bcs%p_out
 
 !         Set up the mesh coordinates, interpolated between the geometry curves
-      call generate_mesh(geom,g2)
+      ! gen mesh is linear, this is getting recreated with an adaptive mesh
+
+      ! find max residual for each column and row
+      do n=1,ni-1
+            wi(n+1) = maxval(abs(g1%dro(n,:)))
+      end do
+      do n=1, nj-1
+            wj(n+1) = maxval(abs(g1%dro(:,n)))
+      end do
+
+      ! weight residuals to prevent aggressive clustering
+      ! this gives the distance in old cells per new cell
+      wi = (1+weight*(wi/maxval(wi))**0.5)
+      wi(1) = 0
+      wi_sum = sum(wi)
+      wi_cum = 0
+      do n=1,ni-1
+            wi_cum = wi_cum + wi(n+1)
+            wi(n+1) = wi_cum/wi_sum
+      end do
+      n=1
+      do n2=1,ni2
+            ! how far through the sequence are we?
+            target_weight = real(n2)/real(ni2)
+
+            ! if we've reached the target weight, move to the next old cell
+            do while (wi(n)<target_weight .and. n<ni)
+                  n = n+1
+            end do
+            ! find out what fraction of the old cell the current weight takes up
+            frac = (target_weight - wi(n)) / (wi(n) - wi(n-1))
+            ! assign grid position
+            si(n2) = frac*((real(n+1)-real(n))/real(ni))+real(n)/real(ni)
+      end do
+      write(6,*) wi
+      write(6,*) wj
+
+      wj = (1+weight*(wj/maxval(wj))**0.5)
+      wj(1) = 0
+      wj_sum = sum(wj)
+      wj_cum = 0
+      do n=1,nj-1
+            wj_cum = wj_cum + wj(n+1)
+            wj(n+1) = wj_cum/wj_sum
+      end do
+
+      n=1
+      do n2=1,nj2
+            ! how far through the sequence are we?
+            target_weight = real(n2)/real(nj2)
+
+            ! if we've reached the target weight, move to the next old cell
+            do while (wj(n)<target_weight .and. n<nj)
+                  n = n+1
+            end do
+            ! find out what fraction of the old cell the current weight takes up
+            frac = (target_weight - wj(n)) / (wj(n) - wj(n-1))
+            ! assign grid position
+            sj(n2) = frac*((real(n+1)-real(n))/real(nj))+real(n)/real(nj)
+      end do
+
+      ! get boundaries
+      call dist(geom%x_a,geom%y_a,1,si_a)
+      call dist(geom%x_b,geom%y_b,1,si_b)
+
+      ! map boundaries onto new grid
+      call interp(si_a,geom%x_a,si,g2%x(:,1))
+      call interp(si_a,geom%y_a,si,g2%y(:,1))
+      call interp(si_b,geom%x_b,si,g2%x(:,nj2))
+      call interp(si_b,geom%y_b,si,g2%y(:,nj2))
+
+      do n=1,ni2
+            g2%x(n,:) = g2%x(n,1) + sj*(-g2%x(n,1)+g2%x(n,nj2))
+            g2%y(n,:) = g2%y(n,1) + sj*(-g2%y(n,1)+g2%y(n,nj2))
+            ! write(6,*) g2%y(n,:)
+            ! call linspace(g%x(n,1),g%x(n,nj),g%x(n,1:nj))
+            ! call linspace(g%y(n,1),g%y(n,nj),g%y(n,1:nj))
+      end do
+
+      g2%wall = .false.
+      g2%wall(:,[1,g2%nj]) = .true.
+      write(6,*) si
+      write(6,*) sj
+
+      call calc_areas(g2)
+      call check_mesh(g2)
 
 !          g2 is now an empty mesh that needs populating with interpolated
 !          values from g1
@@ -96,18 +228,14 @@
       call interp2D(g1%x,g1%y,g2%x,g2%y,g1%roe,g2%roe)
       call interp2D(g1%x,g1%y,g2%x,g2%y,g1%rovx,g2%rovx)
       call interp2D(g1%x,g1%y,g2%x,g2%y,g1%rovy,g2%rovy)
-      ! call interp2D(g1%x,g1%y,g2%x,g2%y,g1%dro,g2%dro)
-      ! call interp2D(g1%x,g1%y,g2%x,g2%y,g1%droe,g2%droe)
-      ! call interp2D(g1%x,g1%y,g2%x,g2%y,g1%drovx,g2%drovx)
-      ! call interp2D(g1%x,g1%y,g2%x,g2%y,g1%drovy,g2%drovy)
-
-      call calc_areas(g2)
 
 !     Optional output call to inspect the mesh you have generated
       ! call write_output(av2,g2,1)
 
-!     Check that the areas and projected lengths are correct
-      call check_mesh(g2)
+      call set_secondary(av2,g2)
       call set_timestep(av2,g2,bcs2)
+      call write_output(av2,g2,1)
       
       end subroutine regen_mesh
+
+

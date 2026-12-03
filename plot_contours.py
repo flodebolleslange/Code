@@ -29,8 +29,8 @@ def main():
     g = calc_secondary(av,g)    
 
     # Specify the parameters to plot
-    fieldnames = ['mach', 'cp']; 
-    colnames = ['Mach Number', 'Pressure Coefficient']
+    fieldnames = ['mach', 'cp','residual_ro']; 
+    colnames = ['Mach Number', 'Pressure Coefficient','rores']
 
     # Plot the calculated non-dimensional parameters to show the flow solution
     for n,name in enumerate(fieldnames):

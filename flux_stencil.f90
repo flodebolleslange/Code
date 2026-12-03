@@ -8,7 +8,7 @@
 
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 
-      subroutine sum_fluxes(av,flux_i,flux_j,area,prop,dcell)
+      subroutine sum_fluxes(av,flux_i,flux_j,area,prop,dcell,dt)
 
 !     This subroutine sums the fluxes into each cell, calculates the change in 
 !     the cell property inside, distributes the change to the four nodes of the
@@ -18,7 +18,7 @@
       use types
       implicit none
       type(t_appvars), intent(in) :: av
-      real, intent(in) :: flux_i(:,:), flux_j(:,:), area(:,:)
+      real, intent(in) :: flux_i(:,:), flux_j(:,:), area(:,:), dt(:,:)
       real, intent(inout) :: prop(:,:)
       real, intent(inout) :: dcell(:,:)
       real, dimension(size(prop,1),size(prop,2)) :: dnode
@@ -33,7 +33,7 @@
 
 !     Use the finite volume method to find the change in the variables "prop"
 !     over the timestep "dt", save it in the array "dcell"
-      dcell = (flux_i(1:ni-1,1:nj-1)-flux_i(2:ni,1:nj-1) + flux_j(1:ni-1,1:nj-1)-flux_j(1:ni-1,2:nj))*av%dt/area
+      dcell = (flux_i(1:ni-1,1:nj-1)-flux_i(2:ni,1:nj-1) + flux_j(1:ni-1,1:nj-1)-flux_j(1:ni-1,2:nj))*dt/area
 
       !  Crocco
       ! dcell = (1+av%facsec)*dcell - av%facsec*dcell_prev
