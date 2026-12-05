@@ -20,9 +20,10 @@
       type(t_bconds) :: bcs, bcs2
       type(t_match) :: p
       type(t_geometry) :: geom
-      type(t_grid) :: g, g2
+      type(t_grid), allocatable, dimension(:) :: g
+      type(t_grid), allocatable :: g2
       real :: d_max = 1, d_avg = 1, cfl_scale
-      integer :: nstep, nconv = 10, ncheck = 10, nrkuts, nrkut
+      integer :: nstep, nconv = 10, ncheck = 10, nrkuts, nrkut, n
 
 !     Read in the data on the run settings
       call read_settings(av,bcs)
@@ -36,9 +37,11 @@
 
 !         Now the size of the grid is known, the space in memory can be 
 !         allocated within the grid type
+          ! not updated
           call allocate_arrays(av,g,bcs)
 
 !         Set up the mesh coordinates, interpolated between the geometry curves
+          ! not updated
           call generate_mesh(geom,g)
 
       else 
@@ -48,13 +51,13 @@
 
       end if
 
-      call calc_areas(g)
+      do n=1,av%nn
+            call calc_areas(g(n))
+            call check_mesh(g(n))
+      end do
 
 !     Optional output call to inspect the mesh you have generated
-      call write_output(av,g,1)
-
-!     Check that the areas and projected lengths are correct
-      call check_mesh(g)
+      ! call write_output(av,g,1)
 
 !     Calculate the initial guess of the flowfield in the domain. There are two
 !     options that can be chosen with the input argument "guesstype":
@@ -65,15 +68,24 @@
 !            flow in the i-direction allows a calculation of a better
 !            approximation to the converged flowfield and so the time to
 !            solution will be reduced. You will need to complete this option.
+
+      ! flow guess to do
       call flow_guess(av,g,bcs,2)
-      call set_secondary(av,g)
+      ! set secondary not updated
+      do n=1,av%nn
+      call set_secondary(av,g(n))
+      end do
 
 !     Optional output call to inspect the initial guess of the flowfield
+      ! write output to do
       call write_output(av,g,3)
 
 !     Set the length of the timestep, initially this is a constant based on a 
 !     conservative guess of the mach number
-      call set_timestep(av,g,bcs)
+      ! set timestep not updated
+      do n=1,av%nn
+      call set_timestep(av,g(n),bcs)
+      end do
 
 !     Open file to store the convergence history. This is human readable during
 !     a long run by using "tail -f conv_example.csv" in a terminal window
@@ -90,54 +102,58 @@
 !     efficiently as you can.
 
 !     set corrections to 0
-      g%cor_ro = 0
-      g%cor_roe = 0
-      g%cor_rovx = 0
-      g%cor_rovy = 0
+      do n=1,av%nn
+      g(n)%cor_ro = 0
+      g(n)%cor_roe = 0
+      g(n)%cor_rovx = 0
+      g(n)%cor_rovy = 0
+      end do
       nrkuts = 4
       av%nstepmesh = 1
       do nstep = 1, av%nsteps
             av%nstep = nstep
-            g%ro_start = g%ro
-            g%roe_start = g%roe
-            g%rovx_start = g%rovx
-            g%rovy_start = g%rovy
+            do n=1,av%nn
+            g(n)%ro_start = g(n)%ro
+            g(n)%roe_start = g(n)%roe
+            g(n)%rovx_start = g(n)%rovx
+            g(n)%rovy_start = g(n)%rovy
+            end do
             av%nstepmesh = av%nstepmesh + 1
             do nrkut = 1,nrkuts
-                  g%dt = g%dt_total / (1 + nrkuts - nrkut)
-                  call set_secondary(av,g)
+                  do n=1,av%nn
+                        g(n)%dt = g(n)%dt_total / (1 + nrkuts - nrkut)
+                  end do
+                  ! set secondary not upgraded (needed for regen mesh)
+                  do n=1,av%nn
+                  call set_secondary(av,g(n))
+                  end do
+                  ! apply bconds complete
+                  ! also applies mesh edge stuff
                   call apply_bconds(av,g,bcs)
-                  call euler_iteration(av,g)
+                  ! euler not upgraded
+                  do n=1,av%nn
+                  call euler_iteration(av,g(n))
+                  end do
             end do
 
       !         Write out summary every "nconv" steps and update "davg" and "dmax" 
             if(mod(av%nstep,nconv) == 0) then
+                  ! check conv not complete
                   call check_conv(av,g,d_avg,d_max)
             end if
 
       !         Check the solution hasn't diverged or a stop has been requested 
       !         every "ncheck" steps
             if(mod(av%nstep,ncheck) == 0) then
+                  ! check stop not complete
                   call check_stop(av,g)
             end if
 
-      !         Check if the mesh needs to be refined and, if not, stop marching
+      !         Check if the mesh needs to be refined and, if so, stop marching
             if(((d_max<av%d_max.and.d_avg<av%d_avg).or.(av%nstepmesh>av%nstepsmesh))&
             .and.(av%nstepsmeshmin<av%nstepmesh)) then
                   if(av%nmesh < av%nmeshmax) then 
                         av%nmesh = av%nmesh + 1
-                        call regen_mesh(av, av2, bcs, bcs2, geom, g, g2)
-                        av = av2
-                        g = g2
-                        bcs = bcs2
-                        ! apply the ro boundary condition from scratch
-                        av%nstepmesh = 1
-                        ! finer mesh should get lower dmax
-                        av%d_max = av%d_max_final * av%mesh_ref ** (av%nmeshmax-av%nmesh)
-                        av%d_avg = av%d_avg_final * av%mesh_ref ** (av%nmeshmax-av%nmesh)
-                        cfl_scale = av%mesh_ref*2
-                        av%sfac = av%sfac/(cfl_scale)
-                        av%cfl = av%cfl/(cfl_scale)
                   else
                         write(6,*) 'Calculation converged in', nstep,'iterations'
                         exit

@@ -86,7 +86,7 @@
 
       end subroutine weighted_mesh
 
-      ! -----------------------------------------------------------------------
+! -----------------------------------------------------------------------------
   
       subroutine regen_mesh(av1, av2, bcs, bcs2, geom, g1, g2)
       ! takes the current mesh and downsizes the cells
@@ -123,16 +123,7 @@
 
 !         Now the size of the grid is known, the space in memory can be allocated
 !         within the grid type. This also ensures the new ni, nj are stored in g2
-      call allocate_arrays(av2,g2,bcs2)
-
-!           bcs2 has been created fresh to enable input condition size to change.
-!           other bconds have not so need to be loaded in
-      bcs2%pstag = bcs%pstag
-      bcs2%tstag = bcs%tstag
-      bcs2%alpha = bcs%alpha
-      bcs2%rfin = bcs%rfin
-      bcs2%rostag = bcs%rostag
-      bcs2%p_out = bcs%p_out
+      call allocate_single_mesh(g2)
 
 !         Set up the mesh coordinates, interpolated between the geometry curves
       ! gen mesh is linear, this is getting recreated with an adaptive mesh
@@ -233,9 +224,53 @@
       ! call write_output(av2,g2,1)
 
       call set_secondary(av2,g2)
-      call set_timestep(av2,g2,bcs2)
+      call set_timestep(av2,g2,bcs)
       call write_output(av2,g2,1)
       
       end subroutine regen_mesh
 
+!     -------------------------------------------------------------------------
 
+      subroutine generate_multigrid_mesh(av,av2,bcs,bcs2,geom,g)
+
+      use types
+      use routines
+      implicit none
+      type(t_appvars), intent(inout) :: av
+      type(t_appvars), intent(out) :: av2
+      type(t_bconds), intent(in) :: bcs
+      type(t_bconds), intent(out) :: bcs2
+      type(t_geometry), intent(in) :: geom
+      type(t_grid), dimension(:), intent(inout) :: g
+      type(t_grid) :: g2
+      integer :: n
+      
+      do n=1,av%nn
+      call regen_mesh(av, av2, bcs, bcs2, geom, g(n), g2)
+            g(n) = g2
+      end do
+!     bcs2 has been created fresh to enable input condition size to change.
+!     other bconds have not so need to be loaded in
+      bcs2%pstag = bcs%pstag
+      bcs2%tstag = bcs%tstag
+      bcs2%alpha = bcs%alpha
+      bcs2%rfin = bcs%rfin
+      bcs2%rostag = bcs%rostag
+      bcs2%p_out = bcs%p_out
+      bcs2%n_in = bcs%n_in
+      bcs2%n_out = bcs%n_out
+!     Arrays to store static conditions at the inlet plane
+      allocate(bcs2%ro(g(bcs%n_in)%nj),bcs2%p(g(bcs%n_in)%nj))
+
+      ! update mesh boundaries
+
+      ! apply the ro boundary condition from scratch
+      av%nstepmesh = 1
+      ! finer mesh should get lower dmax
+      av%d_max = av%d_max_final * av%mesh_ref ** (av%nmeshmax-av%nmesh)
+      av%d_avg = av%d_avg_final * av%mesh_ref ** (av%nmeshmax-av%nmesh)
+      ! cfl_scale = av%mesh_ref*2
+      ! av%sfac = av%sfac/(cfl_scale)
+      ! av%cfl = av%cfl/(cfl_scale)
+
+      end subroutine generate_multigrid_mesh

@@ -10,6 +10,7 @@
       type(t_appvars), intent(inout) :: av
       type(t_grid), intent(inout) :: g
       type(t_bconds), intent(in) :: bcs
+      integer n
 
 !     Calculate the stagnation speed of sound from the inlet stagnation
 !     temperature and gas constants

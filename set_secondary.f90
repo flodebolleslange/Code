@@ -9,8 +9,6 @@
       type(t_appvars), intent(in) :: av
       type(t_grid), intent(inout) :: g
       integer :: ni, nj
-      ni = av%ni
-      nj = av%nj
 
 !     The primary flow variables are "ro", "roe", "rovx" and "rovy", these are 
 !     the conserved quantities within the Euler equations. Write the code to
@@ -19,6 +17,8 @@
 !     "hstag". These are needed at every timestep, there is no need for any 
 !     loops as the operations can be performed elementwise, although you may
 !     wish to define some intermediate variables to improve readability.
+
+      ni = g%ni; nj = g%nj
       g%vx = g%rovx / g%ro
       g%vy = g%rovy / g%ro
       g%hstag = (g%roe/g%ro - 0.5*(g%vx**2+g%vy**2))/av%cv*av%cp+0.5*(g%vx**2+g%vy**2)

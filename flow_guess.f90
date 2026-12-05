@@ -71,26 +71,10 @@
                   l_i(n) = l_store
             end do
 
-!         Use the exit temperature, density and velocity calculated for the 
-!         crude guess with "l_i" to estimate the mass flow rate at the exit
-!         INSERT
             mass_out = v_out*ro_out*l_i(ni)
-
-!         Set a limit to the maximum allowable mach number in the initial
-!         guess, call this "mach_lim", calculate the corresponding temperature,
-!         called "t_lim"
-!         INSERT
             mach_lim = 0.8
             t_lim = bcs%tstag/(1+(av%gam-1)/2*mach_lim**2)
 
-!         Now estimate the velocity and density at every "i = const" line, call 
-!         the velocity "v_guess(i)" and the density "ro_guess(i)":
-!             1. Assume density is constant at the exit value
-!             2. Use continuity and "l_i(i)" to estimate the velocity
-!             3. Assume stagnation temperature is constant for static temp
-!             4. Limit the static temperature, lookup intrinsic "max"
-!             5. Calculate the density throughout "ro_guess(i)"
-!             6. Update the estimate of the velocity "v_guess(i)" 
             ro_guess(ni) = ro_out
             do i=1,ni
                   v_guess(i) = mass_out/ro_guess(ni)/l_i(i)
@@ -137,5 +121,3 @@
       av%rov_ref = max(sum(g%rovx(1,:)),sum(g%rovy(1,:))) / nj
 
       end subroutine flow_guess
-
-
