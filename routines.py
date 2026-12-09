@@ -622,55 +622,74 @@ def read_case(filename):
     elif 'final' in filename:
         outtype = 3
 
-    # Initialise the dictionary to store the data
-    g = {}
-
     # Open the file to read
-    f = open(filename,'r')
+    filus = open(filename,'rb')
+    filetext = filus.read()
+    chunks = filetext.split(b"block")
+    multig = {}
 
-    # Read the size of the mesh
-    g['ni'] = np.fromfile(f,dtype=np.int32,count=1).item()
-    g['nj'] = np.fromfile(f,dtype=np.int32,count=1).item()
-    ni = g['ni']; nj = g['nj'];
-    
-    # Define the names and sizes of the mesh coordinate fields to read
-    fieldnames = ['x','y','area','lx_i','ly_i','lx_j','ly_j']
-    ni_mesh = np.array([0,0,-1,0,0,-1,-1]) + g['ni']
-    nj_mesh = np.array([0,0,-1,-1,-1,0,0]) + g['nj']
+    # split the data into blocks so that blocks can eb unpacked using
+    # code that's already there
+    for i, chunk in enumerate(chunks):
+        if not chunk:
+            continue
+        
+        with open(f"output_block_{i}.bin", "wb") as out:
+            out.write(chunk)
+            out.close()
 
-    # Always read the mesh coordinates and projected lengths etc.
-    for n,name in enumerate(fieldnames):
+    for n in range(len(chunks)-1):
+        f = open("output_block_"+str(n+1)+".bin","r")
+        a = n
 
-        # Read the data elementwise and keep 1D temporarily
-        g[name] = np.fromfile(f,dtype=np.float32,count=ni_mesh[n]*nj_mesh[n]) 
+        # Initialise the dictionary to store the data
+        g = {}
+        # Read the size of the mesh
+        g['n'] = np.fromfile(f,dtype=np.int32,count=1).item()
+        g['ni'] = np.fromfile(f,dtype=np.int32,count=1).item()
+        g['nj'] = np.fromfile(f,dtype=np.int32,count=1).item()
+        ni = g['ni']; nj = g['nj'];
+        
+        # Define the names and sizes of the mesh coordinate fields to read
+        fieldnames = ['x','y','area','lx_i','ly_i','lx_j','ly_j']
+        ni_mesh = np.array([0,0,-1,0,0,-1,-1]) + g['ni']
+        nj_mesh = np.array([0,0,-1,-1,-1,0,0]) + g['nj']
 
-        # Reshape the data into the correct numpy array shape, note Fortran
-        # writes the data with the dimensions in the reverse order
-        g[name] = np.reshape(g[name],[ni_mesh[n],nj_mesh[n]],order='F')
-
-    # Always read the logical array describing the wall position
-    g['wall'] = np.fromfile(f,dtype=np.int32,count=ni*nj) == 1
-    g['wall'] = np.reshape(g['wall'],[ni,nj],order='F')
-
-    # Read the flowfield data if written as an initial guess or full solution
-    if outtype > 1:
-        fieldnames = ['ro','roe','rovx','rovy']
+        # Always read the mesh coordinates and projected lengths etc.
         for n,name in enumerate(fieldnames):
-            g[name] = np.fromfile(f,dtype=np.float32,count=ni*nj)
-            g[name] = np.reshape(g[name],[ni,nj],order='F')
 
-    # Read the cell increment only if the file is a full solution
-    if outtype > 2:
-        fieldnames = ['dro','droe','drovx','drovy']
-        ni = g['ni']-1; nj = g['nj']-1;
-        for n,name in enumerate(fieldnames):
-            g[name] = np.fromfile(f,dtype=np.float32,count=ni*nj)
-            g[name] = np.reshape(g[name],[ni,nj],order='F')
+            # Read the data elementwise and keep 1D temporarily
+            g[name] = np.fromfile(f,dtype=np.float32,count=ni_mesh[n]*nj_mesh[n]) 
 
-    # Close the file
-    f.close()
+            # Reshape the data into the correct numpy array shape, note Fortran
+            # writes the data with the dimensions in the reverse order
+            g[name] = np.reshape(g[name],[ni_mesh[n],nj_mesh[n]],order='F')
 
-    return(g)
+        # Always read the logical array describing the wall position
+        g['wall'] = np.fromfile(f,dtype=np.int32,count=ni*nj) == 1
+        g['wall'] = np.reshape(g['wall'],[ni,nj],order='F')
+
+        # Read the flowfield data if written as an initial guess or full solution
+        if outtype > 1:
+            fieldnames = ['ro','roe','rovx','rovy']
+            for n,name in enumerate(fieldnames):
+                g[name] = np.fromfile(f,dtype=np.float32,count=ni*nj)
+                g[name] = np.reshape(g[name],[ni,nj],order='F')
+
+        # Read the cell increment only if the file is a full solution
+        if outtype > 2:
+            fieldnames = ['dro','droe','drovx','drovy']
+            ni = g['ni']-1; nj = g['nj']-1;
+            for n,name in enumerate(fieldnames):
+                g[name] = np.fromfile(f,dtype=np.float32,count=ni*nj)
+                g[name] = np.reshape(g[name],[ni,nj],order='F')
+
+        multig[str(a+1)] = g
+
+        # Close the file
+    filus.close()
+
+    return(multig)
    
 ################################################################################
 
@@ -684,7 +703,7 @@ def read_conv(filename):
     arr = np.loadtxt(filename)
 
     # Store the columns in the log dictionary
-    fieldnames = ['nstep', 'dro_avg', 'droe_avg', 'drovx_avg', 'drovy_avg', 
+    fieldnames = ['nstep', 'n', 'dro_avg', 'droe_avg', 'drovx_avg', 'drovy_avg', 
         'dro_max', 'droe_max', 'drovx_max', 'drovy_max']
     for n,name in enumerate(fieldnames):
         l[name] = arr[:,n]

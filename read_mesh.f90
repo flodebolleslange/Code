@@ -1,4 +1,5 @@
- 
+
+
       subroutine read_mesh(av,g,bcs,p)
 
 !     Read a multi-block mesh directly from a binary file, you should not need
@@ -82,7 +83,7 @@
 
 !     Close the unit now everything has been read
       close(2)
-      write(6,*)
+      write(6,*) av%nn
 
       end subroutine read_mesh
 

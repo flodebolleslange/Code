@@ -123,9 +123,10 @@
       npy = size(yp,2)
 
       m = 2
+      ! m and n are x and y locations on grid 1
       do mp=1,npx
             do while (x(m,1) < xp(mp,1))
-                  if (n<nnx) then
+                  if (m<nnx) then
                         m = m+1
                   else
                         exit
@@ -194,6 +195,8 @@
       nn2 = size(i2)
       step = 1
       n2 = 1
+      x1 = g1%x(i1(1),j1(1))
+      y1 = g1%y(i1(1),j1(1))
       
       d_curr = hypot(g2%x(i2(n2),j2(n2))-x1,g2%y(i2(n2),j2(n2))-y1)
       d_next = hypot(g2%x(i2(n2+1),j2(n2+1))-x1,g2%y(i2(n2+1),j2(n2+1))-y1)
@@ -255,6 +258,7 @@
                               s*prop2(i2(n2+step),j2(n2+step))
                   end if
             else
+                  s = min(max(s, 0.0), 1.0)
                   x2_next = g2%x(i2(n2-step), j2(n2-step))
                   y2_next = g2%y(i2(n2-step), j2(n2-step))
                   s = ((x1-x2)*(x2_next-x2)+(y1-y2)*(y2_next-y2))&

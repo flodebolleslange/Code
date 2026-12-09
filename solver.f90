@@ -18,12 +18,78 @@
 !     Explicitly declare the required variables
       type(t_appvars) :: av, av2
       type(t_bconds) :: bcs, bcs2
-      type(t_match) :: p
+      type(t_match), allocatable, dimension(:) :: p
       type(t_geometry) :: geom
       type(t_grid), allocatable, dimension(:) :: g
       type(t_grid), allocatable :: g2
       real :: d_max = 1, d_avg = 1, cfl_scale
-      integer :: nstep, nconv = 10, ncheck = 10, nrkuts, nrkut, n
+      integer :: nstep, nconv = 10, ncheck = 10, nrkuts, nrkut, n, ni, nj
+      interface
+          subroutine read_mesh(av,g,bcs,p)
+              use types
+              implicit none
+              type(t_appvars), intent(inout) :: av
+              type(t_grid), allocatable, intent(out) :: g(:)
+              type(t_bconds), intent(inout) :: bcs
+              type(t_match), allocatable, intent(out) :: p(:)
+          end subroutine read_mesh
+
+          subroutine apply_bconds(av,g,bcs,p)
+              use types
+              implicit none
+              type(t_appvars), intent(in) :: av
+              type(t_grid), dimension(:), intent(inout) :: g
+              type(t_bconds), intent(inout) :: bcs
+              type(t_match), intent(in) :: p(:)
+          end subroutine apply_bconds
+
+          subroutine multi_guess(av,bcs,g)
+            use types
+            use routines
+            implicit none
+            type(t_appvars), intent(inout) :: av
+            type(t_grid), dimension(:), intent(inout) :: g
+            type(t_bconds), intent(in) :: bcs
+          end subroutine
+
+          subroutine check_conv(av,g,d_avg,d_max)
+            use types
+            use routines
+            implicit none
+            type(t_appvars), intent(in) :: av
+            type(t_grid), dimension(:), intent(in) :: g
+            real, intent(out) :: d_avg, d_max
+          end subroutine check_conv
+
+          subroutine write_output(av,g,outtype)
+            use types
+            implicit none
+            type(t_appvars), intent(in) :: av
+            type(t_grid), dimension(:), intent(in) :: g
+            integer, intent(in) :: outtype
+          end subroutine write_output
+
+          subroutine check_stop(av,g)
+            use types
+            implicit none
+            type(t_appvars), intent(in) :: av
+            type(t_grid), dimension(:), intent(inout) :: g
+          end subroutine check_stop
+
+          subroutine generate_multigrid_mesh(av,av2,bcs,bcs2,geom,g)
+            use types
+            use routines
+            implicit none
+            type(t_appvars), intent(inout) :: av
+            type(t_appvars), intent(out) :: av2
+            type(t_bconds), intent(in) :: bcs
+            type(t_bconds), intent(out) :: bcs2
+            type(t_geometry), intent(in) :: geom
+            type(t_grid), dimension(:), intent(inout) :: g
+            type(t_grid) :: g2
+            integer :: n
+          end subroutine
+      end interface
 
 !     Read in the data on the run settings
       call read_settings(av,bcs)
@@ -47,7 +113,18 @@
       else 
 
 !         Read the mesh coordinates directly from file - used for extension
-          call read_mesh(av,g,bcs,p)
+            call read_mesh(av,g,bcs,p)
+!           set the variables that would normallt be set in allocate_arrays
+            do n = 1, av%nn
+            ni = g(n)%ni
+            nj = g(n)%nj
+            allocate(g(n)%l_min(ni-1, nj-1))
+            allocate(g(n)%dt(ni-1, nj-1), g(n)%dt_total(ni-1, nj-1), g(n)%t_stag_cell(ni-1, nj-1))
+            allocate(g(n)%cor_ro(ni, nj), g(n)%cor_roe(ni, nj), &
+                        g(n)%cor_rovx(ni, nj), g(n)%cor_rovy(ni, nj))
+            allocate(g(n)%ro_start(ni, nj), g(n)%roe_start(ni, nj), &
+                        g(n)%rovx_start(ni, nj), g(n)%rovy_start(ni, nj))
+            end do
 
       end if
 
@@ -56,8 +133,9 @@
             call check_mesh(g(n))
       end do
 
+      write(6,*) "output"
 !     Optional output call to inspect the mesh you have generated
-      ! call write_output(av,g,1)
+      call write_output(av,g,1)
 
 !     Calculate the initial guess of the flowfield in the domain. There are two
 !     options that can be chosen with the input argument "guesstype":
@@ -70,15 +148,18 @@
 !            solution will be reduced. You will need to complete this option.
 
       ! flow guess to do
-      call flow_guess(av,g,bcs,2)
+      if (av%nn>1) then
+            call multi_guess(av,bcs,g)
+      else
+            call flow_guess(av,g,bcs,2)
+      end if
       ! set secondary not updated
       do n=1,av%nn
       call set_secondary(av,g(n))
       end do
 
 !     Optional output call to inspect the initial guess of the flowfield
-      ! write output to do
-      call write_output(av,g,3)
+      call write_output(av,g,2)
 
 !     Set the length of the timestep, initially this is a constant based on a 
 !     conservative guess of the mach number
@@ -103,37 +184,42 @@
 
 !     set corrections to 0
       do n=1,av%nn
-      g(n)%cor_ro = 0
-      g(n)%cor_roe = 0
-      g(n)%cor_rovx = 0
-      g(n)%cor_rovy = 0
+            g(n)%cor_ro = 0
+            g(n)%cor_roe = 0
+            g(n)%cor_rovx = 0
+            g(n)%cor_rovy = 0
       end do
       nrkuts = 4
       av%nstepmesh = 1
       do nstep = 1, av%nsteps
             av%nstep = nstep
             do n=1,av%nn
-            g(n)%ro_start = g(n)%ro
-            g(n)%roe_start = g(n)%roe
-            g(n)%rovx_start = g(n)%rovx
-            g(n)%rovy_start = g(n)%rovy
+                  g(n)%ro_start = g(n)%ro
+                  g(n)%roe_start = g(n)%roe
+                  g(n)%rovx_start = g(n)%rovx
+                  g(n)%rovy_start = g(n)%rovy
             end do
-            av%nstepmesh = av%nstepmesh + 1
             do nrkut = 1,nrkuts
                   do n=1,av%nn
                         g(n)%dt = g(n)%dt_total / (1 + nrkuts - nrkut)
                   end do
-                  ! set secondary not upgraded (needed for regen mesh)
-                  do n=1,av%nn
-                  call set_secondary(av,g(n))
-                  end do
                   ! apply bconds complete
                   ! also applies mesh edge stuff
-                  call apply_bconds(av,g,bcs)
+                  call apply_bconds(av,g,bcs,p)
+                  ! set secondary not upgraded (needed for regen mesh)
+                  do n=1,av%nn
+                        call set_secondary(av,g(n))
+                  end do
                   ! euler not upgraded
                   do n=1,av%nn
-                  call euler_iteration(av,g(n))
+                        call euler_iteration(av,g(n))
                   end do
+                  if (nstep <= 10) then
+                  do n = 1, av%nn
+                        write(6,*) 'step', nstep, 'rk', nrkut, 'blk', n, &
+                                    'ro min/max:', minval(g(n)%ro), maxval(g(n)%ro)
+                  end do
+                  end if
             end do
 
       !         Write out summary every "nconv" steps and update "davg" and "dmax" 
@@ -141,19 +227,25 @@
                   ! check conv not complete
                   call check_conv(av,g,d_avg,d_max)
             end if
-
-      !         Check the solution hasn't diverged or a stop has been requested 
-      !         every "ncheck" steps
+            if(mod(av%nstep,50) == 0) then
+                  do n=1,av%nn
+                  call set_timestep(av,g(n),bcs)
+                  end do
+            end if
+            !         Check the solution hasn't diverged or a stop has been requested 
+            !         every "ncheck" steps
             if(mod(av%nstep,ncheck) == 0) then
-                  ! check stop not complete
                   call check_stop(av,g)
             end if
+            av%nstepmesh = av%nstepmesh + 1
 
       !         Check if the mesh needs to be refined and, if so, stop marching
             if(((d_max<av%d_max.and.d_avg<av%d_avg).or.(av%nstepmesh>av%nstepsmesh))&
             .and.(av%nstepsmeshmin<av%nstepmesh)) then
                   if(av%nmesh < av%nmeshmax) then 
                         av%nmesh = av%nmesh + 1
+                        call generate_multigrid_mesh(av,av2,bcs,bcs2,geom,g)
+                        bcs=bcs2
                   else
                         write(6,*) 'Calculation converged in', nstep,'iterations'
                         exit

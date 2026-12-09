@@ -17,7 +17,7 @@ def main():
 
     # Read the settings and the case from file
     av = read_settings(inname)
-    g = read_case(outname)
+    multig = read_case(outname)
 
     # When presenting results all values should be non-dimensionalised. Two
     # variables of interest might be:
@@ -25,8 +25,7 @@ def main():
     #    2. Mach number, v / (ga * rgas * t)**0.5
 
     # First complete the "calc_secondary" function within "routines.py" to
-    # calculate static pressure and Mach number, and any others you want!
-    g = calc_secondary(av,g)    
+    # calculate static pressure and Mach number, and any others you want!    
 
     # Specify the parameters to plot
     fieldnames = ['mach', 'cp','residual_ro']; 
@@ -37,23 +36,27 @@ def main():
 
         # Open figure window
         fig = plt.figure(figsize=[9.6,7.2]); ax = plt.axes();
-    
         # Set aspect ratio as equal and remove axes labels
         ax.set_aspect('equal',adjustable='box'); ax.axis('off')
- 
-        # Plot filled contour levels
-        hc = ax.pcolormesh(g['x'],g['y'],g[name],shading='gouraud')
+
+        for m in range(len(multig)):
+
+            g = multig[str(m+1)]
+            g = calc_secondary(av,g)
+    
+            # Plot filled contour levels
+            hc = ax.pcolormesh(g['x'],g['y'],g[name],shading='gouraud')
+
+            # Add Mach = 1 contours
+            if name == 'mach':
+                ax.contour(g['x'],g['y'],g['mach'],[1.0],colors='w',
+                    linewidths=0.5) 
+
+            # Draw the walls of the block
+            plot_wall(ax,g)
 
         # Add colorbar with variable name
         colorbar(hc,colnames[n])
-
-        # Add Mach = 1 contours
-        if name == 'mach':
-            ax.contour(g['x'],g['y'],g['mach'],[1.0],colors='w',
-                linewidths=0.5) 
-
-        # Draw the walls of the block
-        plot_wall(ax,g)
 
     # Show all the plots
     plt.show()

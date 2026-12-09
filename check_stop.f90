@@ -1,25 +1,37 @@
 
       subroutine check_stop(av,g)
+      use types
+      implicit none
+      type(t_appvars), intent(in) :: av
+      type(t_grid), dimension(:), intent(inout) :: g
+      integer :: ifstop, n
+
+      interface
+          subroutine write_output(av,g,outtype)
+            use types
+            implicit none
+            type(t_appvars), intent(in) :: av
+            type(t_grid), dimension(:), intent(in) :: g
+            integer, intent(in) :: outtype
+          end subroutine write_output
+      end interface
 
 !     This subroutine checks for divergence in the calculation by the presence
 !     of NaNs in the density field
 
 !     Explicitly declare the required variables
-      use types
-      implicit none
-      type(t_appvars), intent(in) :: av
-      type(t_grid), intent(inout) :: g
-      integer :: ifstop
 
 !     Check the stop file
       open(unit=11,file='stopit')
       read(11,*) ifstop; close(11);
 
 !     Check for NaNs in the density
-      if(isnan(sum(g%ro))) then
+      do n=1,av%nn
+      if(isnan(sum(g(n)%ro))) then
           ifstop = 2
           write(6,*) 'NaN detected, stopping the solver'
       end if
+      end do
      
 !     Write output file if stop file is not zero
       if(ifstop > 1) then

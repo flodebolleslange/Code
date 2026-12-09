@@ -22,9 +22,10 @@
 
 !     Calculate the timestep using the CFL number and store it in "av%dt"
       g%dt_total = av%cfl*g%l_min/(2*(av%gam*av%rgas*g%t_stag_cell)**0.5)
-
+      !+(g%vx**2+g%vy**2)**0.5
+      
 !     Print the calculated timestep and some intermediate values
-      write(6,*) "timestep"
+      ! write(6,*) "timestep"
 
       end subroutine set_timestep
 

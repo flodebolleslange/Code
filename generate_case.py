@@ -454,7 +454,7 @@ def main():
  
     # Get the casename from command line input
     # casename = sys.argv[-1]
-    casename = 'bump'
+    casename = 'naca'
 
     # Create the curves for the desired case and set the boundary conditions
     if casename == 'bend':

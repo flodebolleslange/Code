@@ -42,8 +42,8 @@
           do i = 1,ni-1
               lx = g%lx_j(i,j_mid); ly = g%ly_j(i,j_mid);
               l = hypot(lx,ly)
-              g%rovx(i,:) = g%ro(i,:) * v_out * lx / l
-              g%rovy(i,:) = g%ro(i,:) * v_out * ly / l
+              g%rovx(i,:) = g%ro(i,:) * v_out * ly / l
+              g%rovy(i,:) = g%ro(i,:) * v_out * lx / l
           end do
 
 !         Copy the values to the "i = ni" nodes as an approximation
@@ -121,3 +121,64 @@
       av%rov_ref = max(sum(g%rovx(1,:)),sum(g%rovy(1,:))) / nj
 
       end subroutine flow_guess
+
+! -----------------------------------------------------------------------------
+
+      subroutine multi_guess(av,bcs,g)
+
+!     This calculates an initial guess of the primary flowfield variables and
+!     stores them at the nodes within the mesh dataytype
+
+!     Explicitly declare the required variables
+      use types
+      use routines
+      implicit none
+      type(t_appvars), intent(inout) :: av
+      type(t_grid), dimension(:), intent(inout) :: g
+      type(t_bconds), intent(in) :: bcs
+      integer :: i, ni, nj, j_mid, n
+      
+!     Variables required for the crude guess
+      real :: t_out, v_out, ro_out, lx, ly, l
+
+      do n=1,av%nn
+!     Get the size of the mesh and store locally for convenience
+      ni = g(n)%ni; nj = g(n)%nj;
+
+!     Assuming isentropic flow to the the exit plane calculate the static
+!     temperature and the exit velocity
+      t_out = bcs%tstag * (bcs%p_out / bcs%pstag)**av%fgam
+      v_out = (2 * av%cp * (bcs%tstag - t_out))**0.5
+      ro_out = bcs%p_out / (av%rgas * t_out)
+
+
+!     Store the exit density and internal energy as if they were uniform 
+      g(n)%ro = ro_out 
+      g(n)%roe  = g(n)%ro * (av%cv * t_out + 0.5 * v_out**2)
+
+!         Calculate the gradient of the mesh lines in the centre of the domain
+!         to determine the assumed direction of the flow
+      j_mid = nj / 2
+      do i = 1,ni-1
+            lx = g(n)%lx_j(i,j_mid); ly = g(n)%ly_j(i,j_mid);
+            l = hypot(lx,ly)
+            g(n)%rovx(i,:) = g(n)%ro(i,:) * v_out * lx / l
+            g(n)%rovy(i,:) = g(n)%ro(i,:) * v_out * ly / l
+      end do
+
+!         Copy the values to the "i = ni" nodes as an approximation
+      g(n)%rovx(ni,:) = g(n)%rovx(ni-1,:)
+      g(n)%rovy(ni,:) = g(n)%rovy(ni-1,:)
+
+!         Print the guess that has been calculated
+      write(6,*) 'Crude flow guess calculated'
+      write(6,*) 'Block', n
+      write(6,*) '  At first point ro =', g(n)%ro(1,1), 'roe =', &
+            g(n)%roe(1,1), 'rovx =', g(n)%rovx(1,1), 'rovy =', g(n)%rovy(1,1)
+      write(6,*)
+      end do
+      av%ro_ref = sum(g(3)%ro(1,:)) / nj
+      av%roe_ref = sum(g(3)%roe(1,:)) / nj
+      av%rov_ref = max(sum(g(3)%rovx(1,:)),sum(g(3)%rovy(1,:))) / nj
+      
+      end subroutine

@@ -42,18 +42,24 @@
             i_facet = [g%x(ni,n+1)-g%x(ni,n),g%y(ni,n+1)-g%y(ni,n)]
             g%lx_i(ni,n) = i_facet(1)                 
             g%ly_i(ni,n) = i_facet(2)
-            lengths(ni,n,:) = [hypot(i_facet(1),i_facet(2)), hypot(j_facet(1),j_facet(2))]
+            lengths(ni,n,1) = hypot(i_facet(1),i_facet(2))
+            lengths(ni,n,2) = lengths(ni,n,1)
       end do
       do m=1,ni-1
             j_facet = [g%x(m+1,nj)-g%x(m,nj),g%y(m+1,nj)-g%y(m,nj)]
             g%lx_j(m,nj) = j_facet(1)
             g%ly_j(m,nj) = j_facet(2)
-            lengths(m,nj,:) = [hypot(i_facet(1),i_facet(2)), hypot(j_facet(1),j_facet(2))]
+            ! copy across the i facet length just so the min length does not read 0
+            ! this length isn't actually read into anything important as it's outside the grid
+            lengths(m,nj,2) = hypot(j_facet(1),j_facet(2))
+            lengths(m,nj,1) = lengths(m,nj,2)
       end do
+      lengths(ni,nj,:) = lengths(ni-1,nj-1,:)
 
+      write(6,*) size(g%l_min,1),size(g%l_min,2)
       do m=1,ni-1
             do n=1,nj-1
-                  cell_lengths = [lengths(m,n,1),lengths(m,n,2),lengths(m+1,n,1),lengths(m,n+1,1)]
+                  cell_lengths = [lengths(m,n,1),lengths(m,n,2),lengths(m+1,n,1),lengths(m,n+1,2)]
                   g%l_min(m,n) = minval(cell_lengths)
             end do
       end do

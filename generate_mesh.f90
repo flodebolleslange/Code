@@ -138,6 +138,7 @@
 
       ! weight residuals to prevent aggressive clustering
       ! this gives the distance in old cells per new cell
+      wi(1) = 0
       wi = (1+weight*(wi/maxval(wi))**0.5)
       wi(1) = 0
       wi_sum = sum(wi)
@@ -155,14 +156,18 @@
             do while (wi(n)<target_weight .and. n<ni)
                   n = n+1
             end do
-            ! find out what fraction of the old cell the current weight takes up
-            frac = (target_weight - wi(n)) / (wi(n) - wi(n-1))
-            ! assign grid position
-            si(n2) = frac*((real(n+1)-real(n))/real(ni))+real(n)/real(ni)
+            if (n<ni) then
+                  ! find out what fraction of the old cell the current weight takes up
+                  frac = (target_weight - wi(n)) / (wi(n+1) - wi(n))
+                  ! assign grid position
+                  si(n2) = frac*((real(n+1)-real(n))/real(ni))+real(n)/real(ni)
+            else
+                  si(n2) = 1.0
+            end if
       end do
       write(6,*) wi
-      write(6,*) wj
 
+      wj(1) = 0
       wj = (1+weight*(wj/maxval(wj))**0.5)
       wj(1) = 0
       wj_sum = sum(wj)
@@ -171,6 +176,7 @@
             wj_cum = wj_cum + wj(n+1)
             wj(n+1) = wj_cum/wj_sum
       end do
+      write(6,*) wj
 
       n=1
       do n2=1,nj2
@@ -262,9 +268,6 @@
 !     Arrays to store static conditions at the inlet plane
       allocate(bcs2%ro(g(bcs%n_in)%nj),bcs2%p(g(bcs%n_in)%nj))
 
-      ! update mesh boundaries
-
-      ! apply the ro boundary condition from scratch
       av%nstepmesh = 1
       ! finer mesh should get lower dmax
       av%d_max = av%d_max_final * av%mesh_ref ** (av%nmeshmax-av%nmesh)

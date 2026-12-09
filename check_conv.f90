@@ -9,20 +9,26 @@
       use routines
       implicit none
       type(t_appvars), intent(in) :: av
-      type(t_grid), intent(in) :: g
+      type(t_grid), dimension(:), intent(in) :: g
       real, intent(out) :: d_avg, d_max
-      real, dimension(g%ni-1,g%nj-1) :: dro, droe, drovx, drovy
-      integer :: ijx_max(2), ijy_max(2), ij_max(2), ncells
+      real, allocatable, dimension(:,:) :: dro, droe, drovx, drovy
+      integer :: ijx_max(2), ijy_max(2), ij_max(2), ncells, n
       real :: dro_max, drovx_max, drovy_max, droe_max, dro_avg, drovx_avg, &
           drovy_avg, droe_avg, flow_ratio
       character(len=100) :: fmt_step
 
+      do n=1,av%nn
+      write(6,*) 
+
+      allocate(dro(g(n)%ni-1,g(n)%nj-1),droe(g(n)%ni-1,g(n)%nj-1),&
+      drovx(g(n)%ni-1,g(n)%nj-1),drovy(g(n)%ni-1,g(n)%nj-1))
+
 !     Get the number of cells from the size of the residual arrays
-      ncells = size(g%dro)
+      ncells = size(g(n)%dro)
 
 !     Use "abs" to make all residual values positive and store locally
-      dro = abs(g%dro); droe = abs(g%droe);
-      drovx = abs(g%drovx); drovy = abs(g%drovy);
+      dro = abs(g(n)%dro); droe = abs(g(n)%droe);
+      drovx = abs(g(n)%drovx); drovy = abs(g(n)%drovy);
 
 !     Calculate the mean changes for each variable
       dro_avg = sum(abs(dro)) / (ncells * av%ro_ref)
@@ -45,8 +51,10 @@
 
 !     Write the average and maximum changes in the primary variables to unit 3
 !     for convergenge plotting
-      write(3,'(i13,8e15.6)') av%nstep, dro_avg, droe_avg, drovx_avg, &
+      write(3,'(2i13,8e15.6)') av%nstep, n, dro_avg, droe_avg, drovx_avg, &
           drovy_avg, dro_max, droe_max, drovx_max, drovy_max
+      deallocate(dro,droe,drovx,drovy)
+      end do
 
 !     Write a short human readable output summary to the screen.
       write(6,*) 'Time step number ', av%nstep

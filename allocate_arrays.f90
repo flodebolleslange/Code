@@ -17,7 +17,7 @@
       do n=1,av%nn
 
       !     Copy the mesh size to the grid datatype
-            g(n)%ni = ni; g(n)%nj = nj;
+            ni = g(n)%ni; nj = g(n)%nj;
 
       !     Wall flag array
             allocate(g(n)%wall(ni,nj))
@@ -94,6 +94,8 @@
 
 !     Secondary variables stored at the nodes for convenience
       allocate(g%p(ni,nj),g%hstag(ni,nj),g%vx(ni,nj),g%vy(ni,nj))
+
+      allocate(g%l_min(ni-1,nj-1),g%dt_total(ni-1,nj-1),g%dt(ni-1,nj-1),g%t_stag_cell(ni-1,nj-1))
 
       end subroutine allocate_single_mesh
 

@@ -23,6 +23,7 @@
 !     At the inlet boundary the change in density is driven towards "rostag",
 !     which is then used to obtain the other flow properties to match the
 !     specified stagnation pressure, temperature and flow angle. 
+      bcs%rostag = bcs%pstag / (av%rgas * bcs%tstag)
 
 !     To help prevent instabilities forming at the inlet boundary condition the 
 !     changes in inlet density are relaxed by a factor "rfin" normally set to 
@@ -35,6 +36,7 @@
           bcs%ro = g(bcs%n_in)%ro(1,:)
       else
           bcs%ro = bcs%rfin * g(bcs%n_in)%ro(1,:) + (1 - bcs%rfin) * bcs%ro
+      !     write(6,*) bcs%ro
       endif
       bcs%ro = min(bcs%ro,0.9999 * bcs%rostag)
 
@@ -43,12 +45,12 @@
 ! !     "hstag(1,:)"
 
       g(bcs%n_in)%hstag(1,:) = av%cp * bcs%tstag
-      bcs%rostag = bcs%pstag / (av%rgas * bcs%tstag)
 
       g(bcs%n_in)%vx(1,:) = sqrt( max(0.0, 2.0 * av%cp * bcs%tstag * (1.0 - (bcs%ro / bcs%rostag)**(av%gam - 1.0))) )
       g(bcs%n_in)%vy(1,:) = g(bcs%n_in)%vx(1,:) * sin(bcs%alpha)
       g(bcs%n_in)%vx(1,:) = g(bcs%n_in)%vx(1,:) * cos(bcs%alpha)
       
+      g(bcs%n_in)%ro(1,:) = bcs%ro
       g(bcs%n_in)%rovx(1,:) = bcs%ro * g(bcs%n_in)%vx(1,:)
       g(bcs%n_in)%rovy(1,:) = bcs%ro * g(bcs%n_in)%vy(1,:)
       g(bcs%n_in)%roe(1,:)  = (av%cv*bcs%tstag*(bcs%ro/bcs%rostag)**(av%gam-1.0)&
@@ -59,6 +61,10 @@
       
       ! Outlet static pressure
       g(bcs%n_out)%p(g(bcs%n_out)%ni,:) = bcs%p_out
+      ! set roe so that apply bconds doesn't overwrite the pressure value
+      g(bcs%n_out)%roe(g(bcs%n_out)%ni,:) = bcs%p_out / (av%gam - 1.0) + &
+      0.5 * (g(bcs%n_out)%rovx(g(bcs%n_out)%ni,:)**2 + g(bcs%n_out)%rovy(g(bcs%n_out)%ni,:)**2)&
+      / g(bcs%n_out)%ro(g(bcs%n_out)%ni,:)
 
       ! ensure that mesh boundaries have consistent properties
       do m=1,av%nm

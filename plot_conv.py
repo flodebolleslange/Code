@@ -8,6 +8,7 @@
 
 # Import modules and functions
 from routines import *
+import pandas as pd
 
 def main():
 
@@ -31,16 +32,46 @@ def main():
     fieldnames = [['dro_max', 'droe_max', 'drovx_max', 'drovy_max'],
         ['dro_avg', 'droe_avg', 'drovx_avg', 'drovy_avg']]
     colnames = ['dro', 'droe', 'drovx', 'drovy']
+    cols = [
+    'nstep', 'n',
+    'dro_avg', 'droe_avg', 'drovx_avg', 'drovy_avg',
+    'dro_max', 'droe_max', 'drovx_max', 'drovy_max']
+    df = pd.read_csv(filename,sep=r'\s+',names=cols)
+    labels = ['dro', 'droe', 'drovx', 'drovy']
+    colors = plt.cm.tab10(np.linspace(0, 1, 4))
 
-    # Plot the residuals changing with time
-    for m in range(len(fieldnames)):
-        for n,name in enumerate(fieldnames[m]):
-            ax.plot(l['nstep'],l[name],color=cols[n,:])
+    # # Plot the residuals changing with time
+    # for m in range(len(fieldnames)):
+    #     for n,name in enumerate(fieldnames[m]):
+    #         ax.scatter(l['nstep'],l[name],color=cols[n,:])
 
-    # Add the legend for colours which are shared for max and average residuals
-    ax.legend(colnames)
+    # # Add the legend for colours which are shared for max and average residuals
+    # ax.legend(colnames)
 
-    # Show all the plots
+    # # Show all the plots
+    # plt.show()
+    for n_val, group in df.groupby('n'):
+        fig, axes = plt.subplots(1, 2, figsize=(12, 5), sharex=True)
+        fig.suptitle(f'Convergence Residuals for Grid Block n = {n_val}')
+
+        for m, title in enumerate(['Max Residuals', 'Average Residuals']):
+            ax = axes[m]
+            for idx, col_name in enumerate(fieldnames[m]):
+                ax.plot(
+                    group['nstep'],
+                    group[col_name],
+                    marker='o',
+                    markersize=3,
+                    color=colors[idx],
+                    label=labels[idx]
+                )
+            ax.set_yscale('log')  # Residuals are typically viewed on a log scale
+            # ax.set_title(title)
+            ax.set_xlabel('Iteration')
+            ax.set_ylabel('Residual')
+            ax.grid(True, which='both', linestyle='--', alpha=0.5)
+            ax.legend()
+
     plt.show()
 
     

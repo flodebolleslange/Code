@@ -23,6 +23,9 @@
       g%vy = g%rovy / g%ro
       g%hstag = (g%roe/g%ro - 0.5*(g%vx**2+g%vy**2))/av%cv*av%cp+0.5*(g%vx**2+g%vy**2)
       g%p = g%ro * av%rgas * (g%roe/g%ro - 0.5*(g%vx**2+g%vy**2))/av%cv
+      ! prevent unphysical flow in the case of strong transient
+      g%p = max(g%p,0.0)
+      g%ro = max(g%ro,0.0)
       g%t_stag_cell = (g%hstag(1:ni-1,1:nj-1)+g%hstag(2:ni,1:nj-1)+&
       g%hstag(1:ni-1,2:nj)+g%hstag(2:ni,2:nj))/4.0/av%cp
 

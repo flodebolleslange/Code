@@ -15,17 +15,19 @@ def main():
     filename = 'out_coord_' + sys.argv[-1] + '.bin'
 
     # Read the case from file
-    g = read_case(filename)
+    multig = read_case(filename)
 
     # Open figure window and set the axes to be equal
     plt.figure(figsize=[9.6,7.2]); ax = plt.axes(); cols = gen_cols();
     ax.set_xlabel('x / m'); ax.set_ylabel('y / m');
     ax.set_aspect('equal',adjustable='box'); ax.tick_params(direction='in')
 
+    for n in range(len(multig)):
+        g = multig[str(n+1)]
     # Plot the mesh coordinates to show the cells
-    ax.plot(g['x'],g['y'],color=cols[0,:],linewidth=0.5)
-    ax.plot(np.transpose(g['x']),np.transpose(g['y']),color=cols[0,:],
-        linewidth=0.5)
+        ax.plot(g['x'],g['y'],color=cols[0,:],linewidth=0.5)
+        ax.plot(np.transpose(g['x']),np.transpose(g['y']),color=cols[0,:],
+            linewidth=0.5)
 
     # Draw the boundary of the block
     plot_bound(ax,g)
