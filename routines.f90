@@ -199,7 +199,7 @@
       y1 = g1%y(i1(1),j1(1))
       
       d_curr = hypot(g2%x(i2(n2),j2(n2))-x1,g2%y(i2(n2),j2(n2))-y1)
-      d_next = hypot(g2%x(i2(n2+1),j2(n2+1))-x1,g2%y(i2(n2+1),j2(n2+1))-y1)
+      d_next = hypot(g2%x(i2(nn2),j2(nn2))-x1,g2%y(i2(nn2),j2(nn2))-y1)
 
       ! check if we need to go backwards or forwards along the interface
       if (d_next < d_curr) then
@@ -211,6 +211,7 @@
       end if
 
       do n1=1,nn1
+            ! march along the mesh boundary on side 1
             x1 = g1%x(i1(n1),j1(n1))
             y1 = g1%y(i1(n1),j1(n1))
 
@@ -258,17 +259,113 @@
                               s*prop2(i2(n2+step),j2(n2+step))
                   end if
             else
-                  s = min(max(s, 0.0), 1.0)
                   x2_next = g2%x(i2(n2-step), j2(n2-step))
                   y2_next = g2%y(i2(n2-step), j2(n2-step))
                   s = ((x1-x2)*(x2_next-x2)+(y1-y2)*(y2_next-y2))&
                   /max((x2_next-x2)**2+(y2_next-y2)**2,1.0e-20)
+                  s = min(max(s, 0.0), 1.0)
                   prop1_new(n1) = (1.0-s)*prop2(i2(n2), j2(n2)) + &
                         s *prop2(i2(n2-step), j2(n2-step))
             end if
       end do
 
       end subroutine mesh_patch
+
+      ! -----------------------------------------------------------------------
+
+      subroutine flux_patch(i1, i2, j1, j2, g1, g2, prop2, prop1_new)
+
+      use types
+      implicit none
+      type(t_grid), intent(in) :: g1, g2
+      ! input boundary indicies
+      integer, dimension(:), intent(in) :: i1, i2, j1, j2
+      ! prop2 is the prop in the second grid
+      real, intent(in), dimension(:,:) :: prop2
+      ! prop1_new is the updated property in the first grid
+      real, intent(out), dimension(:) :: prop1_new
+      ! array for storing facet-centre points for patching
+      integer :: m, step, n1, n2, nn1, nn2, n2_next
+      real :: s, x1,y1,x2,y2, x2_next, y2_next, d_curr, d_next
+      
+      nn1 = size(i1)
+      nn2 = size(i2)
+      step = 1
+      n2 = 1
+      x1 = g1%x(i1(1),j1(1))
+      y1 = g1%y(i1(1),j1(1))
+      
+      d_curr = hypot(g2%x(i2(n2),j2(n2))-x1,g2%y(i2(n2),j2(n2))-y1)
+      d_next = hypot(g2%x(i2(nn2),j2(nn2))-x1,g2%y(i2(nn2),j2(nn2))-y1)
+
+      ! check if we need to go backwards or forwards along the interface
+      if (d_next < d_curr) then
+            n2   = nn2
+            step = -1
+      else
+            n2   = 1
+            step = 1
+      end if
+
+      do n1=1,nn1
+            ! march along the mesh boundary on side 1
+            x1 = g1%x(i1(n1),j1(n1))
+            y1 = g1%y(i1(n1),j1(n1))
+
+            do
+                  ! advance along the second grid until we get close to the next point on the first
+                  n2_next = n2 + step
+                  ! stop if you reach the end of the boundary
+                  if (n2_next < 1 .or. n2_next > nn2) exit
+
+                  ! find the distance to the current and next points
+                  d_curr = hypot(g2%x(i2(n2),j2(n2))-x1,g2%y(i2(n2),j2(n2))-y1)
+                  d_next = hypot(g2%x(i2(n2_next),j2(n2_next))-x1,g2%y(i2(n2_next),j2(n2_next))-y1)
+
+                  ! check if we can move to the next grid point or calculate prop1_next
+                  if (d_next <= d_curr) then
+                        n2 = n2_next
+                  else
+                        exit
+                  end if
+            end do
+
+            x2 = g2%x(i2(n2),j2(n2))
+            y2 = g2%y(i2(n2),j2(n2))
+            if (n2+step>=1 .and. n2+step <= nn2) then
+                  x2_next = g2%x(i2(n2+step),j2(n2+step))
+                  y2_next = g2%y(i2(n2+step),j2(n2+step))
+
+                  s = ((x1-x2)*(x2_next-x2)+(y1-y2)*(y2_next-y2))&
+                  /max((x2_next-x2)**2+(y2_next-y2)**2,1.0e-20)
+
+                  if (s<0 .and. n2-step >= 1 .and. n2-step <= nn2) then
+                        ! if s is negative, reverse
+                        x2_next = g2%x(i2(n2-step),j2(n2-step))
+                        y2_next = g2%y(i2(n2-step),j2(n2-step))
+                        s = ((x1-x2)*(x2_next-x2)+(y1-y2)*(y2_next-y2))&
+                        /max((x2_next-x2)**2+(y2_next-y2)**2,1.0e-20)
+
+                        ! limit s to between 0 and 1 to prevent instability
+                        s = min(max(s, 0.0), 1.0)
+                        prop1_new(n1) = (1.0-s)*prop2(i2(n2),j2(n2)) + &
+                              s*prop2(i2(n2-step), j2(n2-step))
+                  else
+                        s = min(max(s, 0.0), 1.0)
+                        prop1_new(n1) = (1.0-s)*prop2(i2(n2),j2(n2)) + &
+                              s*prop2(i2(n2+step),j2(n2+step))
+                  end if
+            else
+                  x2_next = g2%x(i2(n2-step), j2(n2-step))
+                  y2_next = g2%y(i2(n2-step), j2(n2-step))
+                  s = ((x1-x2)*(x2_next-x2)+(y1-y2)*(y2_next-y2))&
+                  /max((x2_next-x2)**2+(y2_next-y2)**2,1.0e-20)
+                  s = min(max(s, 0.0), 1.0)
+                  prop1_new(n1) = (1.0-s)*prop2(i2(n2), j2(n2)) + &
+                        s *prop2(i2(n2-step), j2(n2-step))
+            end if
+      end do
+      end subroutine flux_patch
 
       end module routines
 

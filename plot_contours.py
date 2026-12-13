@@ -55,8 +55,11 @@ def main():
             # Draw the walls of the block
             plot_wall(ax,g)
 
+        plt.xlim(-2.4,2.4)
+        plt.ylim(-2.4,2.4)
         # Add colorbar with variable name
         colorbar(hc,colnames[n])
+        plt.tight_layout()
 
     # Show all the plots
     plt.show()
