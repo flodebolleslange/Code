@@ -29,8 +29,9 @@ def main():
         axis='y')
 
     # 2x4 nested list of residuals and names for legend
-    fieldnames = [['dro_max', 'droe_max', 'drovx_max', 'drovy_max'],
-        ['dro_avg', 'droe_avg', 'drovx_avg', 'drovy_avg']]
+    fieldnames = [['dro_max'],['dro_avg']]
+    # fieldnames = [['dro_max', 'droe_max', 'drovx_max', 'drovy_max'],
+    #     ['dro_avg', 'droe_avg', 'drovx_avg', 'drovy_avg']]
     colnames = ['dro', 'droe', 'drovx', 'drovy']
     cols = [
     'nstep', 'n',
@@ -38,7 +39,7 @@ def main():
     'dro_max', 'droe_max', 'drovx_max', 'drovy_max']
     df = pd.read_csv(filename,sep=r'\s+',names=cols)
     labels = ['dro', 'droe', 'drovx', 'drovy']
-    colors = plt.cm.tab10(np.linspace(0, 1, 4))
+    colors = plt.cm.tab10(np.linspace(0, 1, 5))
 
     # # Plot the residuals changing with time
     # for m in range(len(fieldnames)):
@@ -50,9 +51,9 @@ def main():
 
     # # Show all the plots
     # plt.show()
+    fig, axes = plt.subplots(1, 2, figsize=(12, 5), sharex=True)
     for n_val, group in df.groupby('n'):
-        fig, axes = plt.subplots(1, 2, figsize=(12, 5), sharex=True)
-        fig.suptitle(f'Convergence Residuals for Grid Block n = {n_val}')
+        fig.suptitle('Density Residuals')
 
         for m, title in enumerate(['Max Residuals', 'Average Residuals']):
             ax = axes[m]
@@ -62,8 +63,8 @@ def main():
                     group[col_name],
                     marker='o',
                     markersize=3,
-                    color=colors[idx],
-                    label=labels[idx]
+                    color=colors[n_val-1],
+                    label=str(n_val)
                 )
             ax.set_yscale('log')  # Residuals are typically viewed on a log scale
             # ax.set_title(title)

@@ -29,7 +29,7 @@ def main():
 
     # Specify the parameters to plot
     fieldnames = ['mach', 'cp','residual_ro']; 
-    colnames = ['Mach Number', 'Pressure Coefficient','rores']
+    colnames = ['Mach Number','Pressure Coefficient','Density Residual']
 
     # Plot the calculated non-dimensional parameters to show the flow solution
     for n,name in enumerate(fieldnames):
@@ -43,7 +43,10 @@ def main():
 
             g = multig[str(m+1)]
             g = calc_secondary(av,g)
-    
+
+        for m in range(len(multig)):
+
+            g = multig[str(m+1)]
             # Plot filled contour levels
             hc = ax.pcolormesh(g['x'],g['y'],g[name],shading='gouraud')
 

@@ -11,6 +11,7 @@
 
 !     Use derived data types defined in a separate module
       use types
+      use bconds
 
 !     Don't use historical implicit variable naming
       implicit none
@@ -34,14 +35,14 @@
               type(t_match), allocatable, intent(out) :: p(:)
           end subroutine read_mesh
 
-          subroutine apply_bconds(av,g,bcs,p)
-              use types
-              implicit none
-              type(t_appvars), intent(in) :: av
-              type(t_grid), dimension(:), intent(inout) :: g
-              type(t_bconds), intent(inout) :: bcs
-              type(t_match), intent(in) :: p(:)
-          end subroutine apply_bconds
+      !     subroutine apply_bconds(av,g,bcs,p)
+      !         use types
+      !         implicit none
+      !         type(t_appvars), intent(in) :: av
+      !         type(t_grid), dimension(:), intent(inout) :: g
+      !         type(t_bconds), intent(inout) :: bcs
+      !         type(t_match), intent(in) :: p(:)
+      !     end subroutine apply_bconds
 
           subroutine multi_guess(av,bcs,g)
             use types
@@ -89,14 +90,17 @@
             type(t_grid) :: g2
             integer :: n
           end subroutine
-          subroutine multigrid_euler(av,g,p)
+
+          subroutine multigrid_euler(av,g,bcs,p)
             use types
             use flux_stencil
             use smooth_stencil
+            use bconds
             use routines
             implicit none
             type(t_appvars), intent(in) :: av
             type(t_grid), dimension(:), intent(inout) :: g
+            type(t_bconds), intent(inout) :: bcs
             type(t_match), intent(in) :: p(:)
           end subroutine
       end interface
@@ -225,13 +229,13 @@
                         call set_secondary(av,g(n))
                   end do
                   ! euler not upgraded
-                  call multigrid_euler(av,g,p)
-                  if (nstep <= 10) then
-                  do n = 1, av%nn
-                        write(6,*) 'step', nstep, 'rk', nrkut, 'blk', n, &
-                                    'ro min/max:', minval(g(n)%ro), maxval(g(n)%ro)
-                  end do
-                  end if
+                  call multigrid_euler(av,g,bcs,p)
+                  ! if (nstep <= 10) then
+                  ! do n = 1, av%nn
+                  !       write(6,*) 'step', nstep, 'rk', nrkut, 'blk', n, &
+                  !                   'ro min/max:', minval(g(n)%ro), maxval(g(n)%ro)
+                  ! end do
+                  ! end if
             end do
 
       !         Write out summary every "nconv" steps and update "davg" and "dmax" 

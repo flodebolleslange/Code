@@ -65,15 +65,17 @@
 
 ! -----------------------------------------------------------------------------
 
-      subroutine multigrid_euler(av,g,p)
+      subroutine multigrid_euler(av,g,bcs,p)
       use types
       use flux_stencil
       use smooth_stencil
+      use bconds
       use routines
       implicit none
       type(t_appvars), intent(in) :: av
       type(t_grid), dimension(:), intent(inout) :: g
       type(t_match), intent(in) :: p(:)
+      type(t_bconds), intent(inout) :: bcs
       type(t_grid) :: g1, g2
       integer, allocatable, dimension(:) :: i1, i2, j1, j2
       real, allocatable, dimension(:) :: g1dnodero, g2dnodero, g1dnoderovx, g2dnoderovx,&
@@ -128,71 +130,7 @@
             g(n)%flux_j = (g(n)%vy(1:ni-1,:)+g(n)%vy(2:ni,:))*g(n)%mass_j/2.0&
             + (g(n)%p(1:ni-1,:)+g(n)%p(2:ni,:))*g(n)%lx_j/2.0
             call sum_fluxes(av,g(n)%flux_i,g(n)%flux_j,g(n)%area,g(n)%rovy,g(n)%drovy,g(n)%dnoderovy,g(n)%dt)
-      end do
-
-      do m=1,av%nm
-            i1 = p(m)%i_1
-            j1 = p(m)%j_1
-            i2 = p(m)%i_2
-            j2 = p(m)%j_2
-            g1 = g(p(m)%n_1)
-            g2 = g(p(m)%n_2)
-            allocate(g1dnodero(size(i1)))
-            allocate(g2dnodero(size(i2)))
-            allocate(g1dnoderovx(size(i1)))
-            allocate(g2dnoderovx(size(i2)))
-            allocate(g1dnoderovy(size(i1)))
-            allocate(g2dnoderovy(size(i2)))
-            allocate(g1dnoderoe(size(i1)))
-            allocate(g2dnoderoe(size(i2)))
-
-            call mesh_patch(i1,i2,j1,j2,g1,g2,g2%dnodero,g1dnodero)
-            call mesh_patch(i2,i1,j2,j1,g2,g1,g1%dnodero,g2dnodero)
-            do n=1,size(i1)
-                  g1%dnodero(i1(n),j1(n)) = 0.5*g1%dnodero(i1(n),j1(n))+0.5*g1dnodero(n)
-            end do
-            do n=1,size(i2)
-                  g2%dnodero(i2(n),j2(n)) = 0.5*g2%dnodero(i2(n),j2(n))+0.5*g2dnodero(n)
-            end do
-
-            call mesh_patch(i1,i2,j1,j2,g1,g2,g2%dnoderovx,g1dnoderovx)
-            call mesh_patch(i2,i1,j2,j1,g2,g1,g1%dnoderovx,g2dnoderovx)
-            do n=1,size(i1)
-                  g1%dnoderovx(i1(n),j1(n)) = 0.5*g1%dnoderovx(i1(n),j1(n))+0.5*g1dnoderovx(n)
-            end do
-            do n=1,size(i2)
-                  g2%dnoderovx(i2(n),j2(n)) = 0.5*g2%dnoderovx(i2(n),j2(n))+0.5*g2dnoderovx(n)
-            end do
-
-            call mesh_patch(i1,i2,j1,j2,g1,g2,g2%dnoderovy,g1dnoderovy)
-            call mesh_patch(i2,i1,j2,j1,g2,g1,g1%dnoderovy,g2dnoderovy)
-            do n=1,size(i1)
-                  g1%dnoderovy(i1(n),j1(n)) = 0.5*g1%dnoderovy(i1(n),j1(n))+0.5*g1dnoderovy(n)
-            end do
-            do n=1,size(i2)
-                  g2%dnoderovy(i2(n),j2(n)) = 0.5*g2%dnoderovy(i2(n),j2(n))+0.5*g2dnoderovy(n)
-            end do
-
-            call mesh_patch(i1,i2,j1,j2,g1,g2,g2%dnoderoe,g1dnoderoe)
-            call mesh_patch(i2,i1,j2,j1,g2,g1,g1%dnoderoe,g2dnoderoe)
-            do n=1,size(i1)
-                  g1%dnoderoe(i1(n),j1(n)) = 0.5*g1%dnoderoe(i1(n),j1(n))+0.5*g1dnoderoe(n)
-            end do
-            do n=1,size(i2)
-                  g2%dnoderoe(i2(n),j2(n)) = 0.5*g2%dnoderoe(i2(n),j2(n))+0.5*g2dnoderoe(n)
-            end do
-
-            g(p(m)%n_1) = g1
-            g(p(m)%n_2) = g2
-
-            deallocate(g1dnodero)
-            deallocate(g2dnodero)
-            deallocate(g1dnoderovx)
-            deallocate(g2dnoderovx)
-            deallocate(g1dnoderovy)
-            deallocate(g2dnoderovy)
-            deallocate(g1dnoderoe)
-            deallocate(g2dnoderoe)
+            call apply_bconds(av,g,bcs,p)
       end do
 
       do n=1,av%nn
@@ -205,7 +143,7 @@
       end do
 
       do n=1,av%nn
-            ! !     Add artificial viscosity by smoothing all of the primary flow variables
+! !     Add artificial viscosity by smoothing all of the primary flow variables
             call smooth_array(av,g(n)%ro, g(n)%cor_ro)
             call smooth_array(av,g(n)%roe, g(n)%cor_roe)
             call smooth_array(av,g(n)%rovx, g(n)%cor_rovx)

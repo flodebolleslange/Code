@@ -44,8 +44,6 @@
 !     Scale the smoothing factor and convergence limits by cfl number, the 
 !     changes over a timestep should be proportional to dt, which is 
 !     proportional to cfl
-      av%sfac = av%sfac * av%cfl
-      av%d_max = av%d_max * av%cfl
       av%nmesh = 1
 
 !     Average convergence limit on residuals is set to half of the maximum

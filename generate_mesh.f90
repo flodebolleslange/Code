@@ -88,7 +88,7 @@
 
 ! -----------------------------------------------------------------------------
   
-      subroutine regen_mesh(av1, av2, bcs, bcs2, geom, g1, g2)
+      subroutine regen_mesh(av1, av2, bcs, bcs2, geom, g1, g2, k)
       ! takes the current mesh and downsizes the cells
       ! g1 is the current mesh, g2 is the future mesh
       use types
@@ -101,6 +101,7 @@
       type(t_geometry), intent(in) :: geom
       type(t_grid), intent(in) :: g1
       type(t_grid), intent(out) :: g2
+      integer, intent(in) :: k
       real, dimension(g1%ni) :: wi
       real, dimension(g1%nj) :: wj
       real, dimension(g1%ni*av1%mesh_ref) :: si
@@ -193,6 +194,14 @@
             sj(n2) = frac*((real(n+1)-real(n))/real(nj))+real(n)/real(nj)
       end do
 
+      do n=1,ni2
+            g2%x(n,:) = g2%x(n,1) + sj*(-g2%x(n,1)+g2%x(n,nj2))
+            g2%y(n,:) = g2%y(n,1) + sj*(-g2%y(n,1)+g2%y(n,nj2))
+            ! write(6,*) g2%y(n,:)
+            ! call linspace(g%x(n,1),g%x(n,nj),g%x(n,1:nj))
+            ! call linspace(g%y(n,1),g%y(n,nj),g%y(n,1:nj))
+      end do
+
       ! get boundaries
       call dist(geom%x_a,geom%y_a,1,si_a)
       call dist(geom%x_b,geom%y_b,1,si_b)
@@ -203,18 +212,19 @@
       call interp(si_b,geom%x_b,si,g2%x(:,nj2))
       call interp(si_b,geom%y_b,si,g2%y(:,nj2))
 
-      do n=1,ni2
-            g2%x(n,:) = g2%x(n,1) + sj*(-g2%x(n,1)+g2%x(n,nj2))
-            g2%y(n,:) = g2%y(n,1) + sj*(-g2%y(n,1)+g2%y(n,nj2))
-            ! write(6,*) g2%y(n,:)
-            ! call linspace(g%x(n,1),g%x(n,nj),g%x(n,1:nj))
-            ! call linspace(g%y(n,1),g%y(n,nj),g%y(n,1:nj))
-      end do
-
       g2%wall = .false.
-      g2%wall(:,[1,g2%nj]) = .true.
-      write(6,*) si
-      write(6,*) sj
+      if (all(g1%wall(1,:))) then
+            g2%wall(1,:)=.true.
+      end if
+      if (all(g1%wall(ni,:))) then
+            g2%wall(ni2,:)=.true.
+      end if
+      if (all(g1%wall(:,1))) then
+            g2%wall(:,1)=.true.
+      end if
+      if (all(g1%wall(:,nj))) then
+            g2%wall(:,nj2)=.true.
+      end if
 
       call calc_areas(g2)
       call check_mesh(g2)
@@ -249,10 +259,11 @@
       type(t_geometry), intent(in) :: geom
       type(t_grid), dimension(:), intent(inout) :: g
       type(t_grid) :: g2
+      real :: si_a(geom%ni_a), si_b(geom%ni_b)
       integer :: n
       
       do n=1,av%nn
-      call regen_mesh(av, av2, bcs, bcs2, geom, g(n), g2)
+      call regen_mesh(av, av2, bcs, bcs2, geom, g(n), g2, n)
             g(n) = g2
       end do
 !     bcs2 has been created fresh to enable input condition size to change.

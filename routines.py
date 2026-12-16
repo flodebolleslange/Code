@@ -31,9 +31,9 @@ def calc_secondary(av,g):
     g['mach'] = g['v']/np.sqrt(av['gam']*av['rgas']*g['T'])
     g['pstag'] = g['p']*(g['hstag']/av['cp']/g['T'])**((av['gam'])/(av['gam']-1))
     g1 = cut_i(g,0)
-    av['pref'], l = area_av(g1, 'p')
-    av['p0ref'], l = mass_av(g1,'pstag')
-    g['cp'] = (g['p']-av['pref'])/(av['p0ref']-av['pref'])
+    g['pref'], l = area_av(g1, 'p')
+    g['p0ref'], l = mass_av(g1,'pstag')
+    g['cp'] = (g['p']-g['pref'])/(g['p0ref']-g['pref'])
     for item in ['ro', 'rovx', 'rovy', 'roe']:
         dcell = g['d'+item]
         dnode = np.zeros([ni+1,nj+1])
@@ -48,10 +48,10 @@ def calc_secondary(av,g):
         dnode[1,nj] = dcell[1,nj-1]
         dnode[ni,nj] = dcell[ni-1,nj-1]
         g['d'+item]=dnode
-    g['residual_ro'] = abs(g['dro']/g['ro'])
-    g['residual_rovx'] = abs(g['drovx']/g['rovx'])
-    g['residual_rovy'] = abs(g['drovy']/g['rovy'])
-    g['residual_roe'] = abs(g['droe']/g['roe'])
+    g['residual_ro'] = abs(g['dro'])
+    g['residual_rovx'] = abs(g['drovx'])
+    g['residual_rovy'] = abs(g['drovy'])
+    g['residual_roe'] = abs(g['droe'])
     return g
 
 ################################################################################

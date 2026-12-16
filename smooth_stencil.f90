@@ -41,8 +41,10 @@
       prop_avg(1,2:nj-1) = (prop(1,1:nj-2) + prop(1,3:nj) + prop(2,2:nj-1))/3.0
       prop_avg(ni,2:nj-1) = (prop(ni,3:nj) + prop(ni,1:nj-2) + prop(ni-1,2:nj-1))/3.0
 
-!     The corner values are not currently smoothed
-      prop_avg([1,ni],[1,nj]) = prop([1,ni],[1,nj])
+      prop_avg(1,1) = (prop(2,1)+prop(1,2))/ 2.0
+      prop_avg(ni,1) = (prop(ni-1,1)+prop(ni,2))/ 2.0
+      prop_avg(1,nj) = (prop(2,nj)+prop(1,nj-1))/ 2.0
+      prop_avg(ni,nj) = (prop(ni-1,nj)+prop(ni,nj-1))/ 2.0
       cor_total = av%fcor * (prop-prop_avg)
       cor = 0.99*cor + 0.01*cor_total
 
