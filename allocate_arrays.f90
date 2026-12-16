@@ -41,6 +41,11 @@
       !     Secondary variables stored at the nodes for convenience
             allocate(g(n)%p(ni,nj),g(n)%hstag(ni,nj),g(n)%vx(ni,nj),g(n)%vy(ni,nj))
 
+            allocate(g(n)%dnodero(ni,nj),g(n)%dnoderovx(ni,nj),&
+            g(n)%dnoderovy(ni,nj),g(n)%dnoderoe(ni,nj))
+            allocate(g(n)%mass_i(g(n)%ni,g(n)%nj-1),g(n)%flux_i(g(n)%ni,g(n)%nj-1),&
+            g(n)%mass_j(g(n)%ni-1,g(n)%nj),g(n)%flux_j(g(n)%ni-1,g(n)%nj))
+
       end do
 
 !     Arrays to store static conditions at the inlet plane

@@ -8,7 +8,7 @@
 
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 
-      subroutine sum_fluxes(av,flux_i,flux_j,area,prop,dcell,dt)
+      subroutine sum_fluxes(av,flux_i,flux_j,area,prop,dcell,dnode,dt)
 
 !     This subroutine sums the fluxes into each cell, calculates the change in 
 !     the cell property inside, distributes the change to the four nodes of the
@@ -21,7 +21,7 @@
       real, intent(in) :: flux_i(:,:), flux_j(:,:), area(:,:), dt(:,:)
       real, intent(inout) :: prop(:,:)
       real, intent(inout) :: dcell(:,:)
-      real, dimension(size(prop,1),size(prop,2)) :: dnode
+      real, intent(inout) :: dnode(:,:)
       real, dimension(size(dcell,1),size(dcell,2)) :: dcell_prev
       integer :: ni, nj
 
@@ -60,10 +60,6 @@
       dnode(ni,1) = dcell(ni-1,1)
       dnode(1,nj) = dcell(1,nj-1)
       dnode(ni,nj) = dcell(ni-1,nj-1)
-
-!     Update the solution by adding the changes at the nodes "dnode" to the flow
-!     property "prop"
-      prop = prop + dnode
 
       end subroutine sum_fluxes
 

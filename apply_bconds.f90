@@ -67,6 +67,7 @@
       / g(bcs%n_out)%ro(g(bcs%n_out)%ni,:)
 
       ! ensure that mesh boundaries have consistent properties
+      ! this is effectively cross-mesh smoothing
       do m=1,av%nm
             i1 = p(m)%i_1
             j1 = p(m)%j_1

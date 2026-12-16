@@ -83,7 +83,7 @@
 !         Primary variables at nodes
           real, dimension(:,:), allocatable :: ro, roe, rovx, rovy, &
           ro_start, roe_start, rovx_start, rovy_start, &
-          cor_ro, cor_roe, cor_rovx, cor_rovy
+          cor_ro, cor_roe, cor_rovx, cor_rovy, dnodero, dnoderovx, dnoderovy, dnoderoe
 
 !         Variables to hold cell increments
           real, dimension(:,:), allocatable :: dro, droe, drovx, drovy, t_stag_cell
@@ -93,6 +93,8 @@
 
 !         Logical array to store wall locations for the nodes
           logical, dimension(:,:), allocatable :: wall
+
+          real, dimension(:,:), allocatable :: mass_i, mass_j, flux_i, flux_j
 
       end type t_grid
 

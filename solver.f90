@@ -89,6 +89,16 @@
             type(t_grid) :: g2
             integer :: n
           end subroutine
+          subroutine multigrid_euler(av,g,p)
+            use types
+            use flux_stencil
+            use smooth_stencil
+            use routines
+            implicit none
+            type(t_appvars), intent(in) :: av
+            type(t_grid), dimension(:), intent(inout) :: g
+            type(t_match), intent(in) :: p(:)
+          end subroutine
       end interface
 
 !     Read in the data on the run settings
@@ -124,6 +134,10 @@
                         g(n)%cor_rovx(ni, nj), g(n)%cor_rovy(ni, nj))
             allocate(g(n)%ro_start(ni, nj), g(n)%roe_start(ni, nj), &
                         g(n)%rovx_start(ni, nj), g(n)%rovy_start(ni, nj))
+            allocate(g(n)%dnodero(ni,nj),g(n)%dnoderovx(ni,nj),&
+            g(n)%dnoderovy(ni,nj),g(n)%dnoderoe(ni,nj))
+            allocate(g(n)%mass_i(g(n)%ni,g(n)%nj-1),g(n)%flux_i(g(n)%ni,g(n)%nj-1),&
+            g(n)%mass_j(g(n)%ni-1,g(n)%nj),g(n)%flux_j(g(n)%ni-1,g(n)%nj))
             end do
 
       end if
@@ -211,9 +225,7 @@
                         call set_secondary(av,g(n))
                   end do
                   ! euler not upgraded
-                  do n=1,av%nn
-                        call euler_iteration(av,g(n))
-                  end do
+                  call multigrid_euler(av,g,p)
                   if (nstep <= 10) then
                   do n = 1, av%nn
                         write(6,*) 'step', nstep, 'rk', nrkut, 'blk', n, &
